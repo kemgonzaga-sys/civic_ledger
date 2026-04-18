@@ -1,0 +1,1282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CivicLedger v2</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+--bg:#0a0e1a;--bg2:#0f1525;--bg3:#151c30;--bg4:#1c253d;
+--bdr:#ffffff14;--bdr2:#ffffff22;--bdr3:#ffffff38;
+--tx:#e8eaf2;--tx2:#8b92a8;--tx3:#4d576e;
+--am:#f5a623;--am2:#c47d0e;--ambg:#f5a62314;
+--tl:#00c9a7;--tlbg:#00c9a712;
+--rd:#ff4d6d;--rdbg:#ff4d6d12;
+--bl:#4a9eff;--blbg:#4a9eff12;
+--pu:#9b6dff;--pubg:#9b6dff12;
+--mono:monospace;
+}
+body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--tx);font-size:13px;line-height:1.5;min-height:100vh}
+a,button,input,textarea,select{font-family:inherit;font-size:inherit}
+.app{display:grid;grid-template-rows:auto 1fr;min-height:100vh}
+.hdr{background:var(--bg2);border-bottom:1px solid var(--bdr2);padding:0 18px;height:50px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.logo{font-size:15px;font-weight:700;letter-spacing:3px;text-transform:uppercase;flex-shrink:0}
+.logo span{color:var(--am)}
+.logo sub{font-size:9px;color:var(--tx3);letter-spacing:1px;font-weight:400;margin-left:4px}
+.hdr-r{display:flex;align-items:center;gap:10px;font-size:11px}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--tl);animation:pulse 2s infinite;flex-shrink:0}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.chip{font-family:var(--mono);font-size:10px;padding:3px 8px;border-radius:3px;border:1px solid var(--bdr2);background:var(--bg3);color:var(--tx2)}
+.atag{font-family:var(--mono);font-size:10px;padding:3px 8px;border-radius:3px;border:1px solid var(--am2);background:var(--ambg);color:var(--am)}
+.body{display:grid;grid-template-columns:180px 1fr;min-height:calc(100vh - 50px)}
+.nav{background:var(--bg2);border-right:1px solid var(--bdr);padding:18px 0;overflow-y:auto}
+.nlbl{font-family:var(--mono);font-size:9px;letter-spacing:2px;color:var(--tx3);padding:14px 16px 5px;text-transform:uppercase}
+.ni{display:flex;align-items:center;gap:8px;padding:9px 16px;font-size:12px;color:var(--tx2);cursor:pointer;border-left:2px solid transparent;transition:all .12s;user-select:none}
+.ni:hover{background:var(--bg3);color:var(--tx)}
+.ni.on{background:linear-gradient(90deg,var(--ambg),transparent);color:var(--am);border-left-color:var(--am)}
+.nbadge{margin-left:auto;background:var(--ambg);color:var(--am);border:1px solid var(--am2);font-family:var(--mono);font-size:9px;padding:1px 6px;border-radius:10px}
+.nbadge.rd{background:var(--rdbg);color:var(--rd);border-color:#ff4d6d30}
+.nbadge.pu{background:var(--pubg);color:var(--pu);border-color:#9b6dff30}
+.main{padding:20px;overflow-y:auto;background:var(--bg)}
+.pg{display:none}.pg.on{display:block;animation:fu .2s ease}
+@keyframes fu{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.pghd{margin-bottom:18px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.pghd-l .pgtitle{font-size:20px;font-weight:700;margin-bottom:2px}
+.pgsub{font-family:var(--mono);font-size:10px;color:var(--tx3);letter-spacing:.5px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px}
+.stat{background:var(--bg2);border:1px solid var(--bdr);border-radius:8px;padding:14px;position:relative;overflow:hidden}
+.stat::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.s-am::before{background:var(--am)}.s-tl::before{background:var(--tl)}.s-bl::before{background:var(--bl)}.s-rd::before{background:var(--rd)}.s-pu::before{background:var(--pu)}
+.slbl{font-family:var(--mono);font-size:9px;letter-spacing:1.5px;color:var(--tx3);text-transform:uppercase;margin-bottom:7px}
+.sval{font-size:24px;font-weight:700;margin-bottom:2px;transition:all .3s}
+.sdelta{font-family:var(--mono);font-size:10px}
+.up{color:var(--tl)}.down{color:var(--rd)}.neu{color:var(--tx3)}
+.g13{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:14px}
+.g12{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.g23{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px}
+.card{background:var(--bg2);border:1px solid var(--bdr);border-radius:10px;padding:16px;margin-bottom:14px}
+.card:last-child{margin-bottom:0}
+.chd{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.ctitle{font-size:12px;font-weight:600;color:var(--tx);letter-spacing:.3px}
+.cact{font-family:var(--mono);font-size:10px;cursor:pointer;padding:4px 8px;border:1px solid var(--bdr2);border-radius:3px;background:none;color:var(--tx3);transition:all .12s}
+.cact:hover{color:var(--am);border-color:var(--am2)}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+th{text-align:left;font-family:var(--mono);font-size:9px;letter-spacing:1.5px;color:var(--tx3);text-transform:uppercase;padding:0 0 8px;border-bottom:1px solid var(--bdr);font-weight:400}
+th:not(:first-child){padding-left:10px}
+tbody tr{border-bottom:1px solid var(--bdr);cursor:pointer;transition:background .1s}
+tbody tr:hover{background:var(--bg3)}
+tbody tr:last-child{border-bottom:none}
+td{padding:9px 0;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+td:not(:first-child){padding-left:10px}
+.mc{font-family:var(--mono);font-size:10px;color:var(--tx3);background:var(--bg3);padding:2px 6px;border-radius:3px}
+.bdg{font-family:var(--mono);font-size:9px;padding:2px 7px;border-radius:3px;letter-spacing:.5px;font-weight:600;white-space:nowrap}
+.bv{background:var(--tlbg);color:var(--tl);border:1px solid #00c9a730}
+.bp{background:var(--ambg);color:var(--am);border:1px solid #f5a62330}
+.bf{background:var(--rdbg);color:var(--rd);border:1px solid #ff4d6d30}
+.ba{background:var(--blbg);color:var(--bl);border:1px solid #4a9eff30}
+.bpu{background:var(--pubg);color:var(--pu);border:1px solid #9b6dff30}
+.bfz{background:#ff4d6d22;color:var(--rd);border:1px solid #ff4d6d50;animation:fpulse 1.5s infinite}
+@keyframes fpulse{0%,100%{border-color:#ff4d6d50}50%{border-color:#ff4d6d99}}
+.brw{margin-bottom:12px}
+.brm{display:flex;justify-content:space-between;font-size:11px;margin-bottom:5px}
+.brlbl{color:var(--tx2)}.brpct{font-family:var(--mono);color:var(--tx)}
+.brt{height:4px;background:var(--bg4);border-radius:2px;overflow:hidden}
+.brf{height:100%;border-radius:2px;transition:width .7s ease}
+.f-tl{background:var(--tl)}.f-am{background:var(--am)}.f-rd{background:var(--rd)}.f-pu{background:var(--pu)}
+.hr{border:none;border-top:1px solid var(--bdr);margin:12px 0}
+.kv{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--bdr);font-size:11px}
+.kv:last-child{border-bottom:none}
+.kk{color:var(--tx3);font-family:var(--mono);font-size:10px}.kv2{color:var(--tx);font-weight:500}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:5px;font-size:12px;cursor:pointer;border:none;font-weight:600;transition:all .12s;white-space:nowrap}
+.b-am{background:var(--am);color:#0a0e1a}.b-am:hover{background:#e89010}
+.b-gh{background:transparent;color:var(--tx2);border:1px solid var(--bdr2)}.b-gh:hover{border-color:var(--bdr3);color:var(--tx)}
+.b-tl{background:var(--tlbg);color:var(--tl);border:1px solid #00c9a730}.b-tl:hover{background:#00c9a720}
+.b-rd{background:var(--rdbg);color:var(--rd);border:1px solid #ff4d6d30}.b-rd:hover{background:#ff4d6d20}
+.b-bl{background:var(--blbg);color:var(--bl);border:1px solid #4a9eff30}.b-bl:hover{background:#4a9eff20}
+.b-pu{background:var(--pubg);color:var(--pu);border:1px solid #9b6dff30}.b-pu:hover{background:#9b6dff20}
+.fg{margin-bottom:13px}
+.fl{display:block;font-family:var(--mono);font-size:9px;letter-spacing:1px;color:var(--tx3);text-transform:uppercase;margin-bottom:5px}
+.fi{width:100%;padding:8px 11px;background:var(--bg3);border:1px solid var(--bdr2);border-radius:5px;font-size:12px;color:var(--tx);outline:none;transition:border .12s}
+.fi:focus{border-color:var(--am2)}
+.fi::placeholder{color:var(--tx3)}
+textarea.fi{resize:vertical}
+select.fi{cursor:pointer}
+.fr{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.fr3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:11px}
+.ibox{background:var(--bg3);border:1px solid var(--bdr2);border-left:3px solid var(--am);border-radius:0 6px 6px 0;padding:10px 12px;font-size:11px;color:var(--tx2);margin-bottom:14px;line-height:1.7}
+.ibox.rd{border-left-color:var(--rd)}.ibox.tl{border-left-color:var(--tl)}.ibox.pu{border-left-color:var(--pu)}.ibox.bl{border-left-color:var(--bl)}
+.tl-list{list-style:none;padding:0}
+.tl-item{display:grid;grid-template-columns:12px 1fr;gap:12px;margin-bottom:16px;align-items:start}
+.tl-dw{display:flex;flex-direction:column;align-items:center;padding-top:3px}
+.tl-d{width:8px;height:8px;border-radius:50%;border:2px solid var(--bdr3);background:var(--bg);flex-shrink:0}
+.tl-d.on{background:var(--tl);border-color:var(--tl)}.tl-d.warn{background:var(--rd);border-color:var(--rd)}.tl-d.pu{background:var(--pu);border-color:var(--pu)}
+.tl-vl{width:1px;flex:1;background:var(--bdr);min-height:16px;margin-top:3px}
+.tl-nm{font-size:12px;font-weight:500;margin-bottom:2px}
+.tl-mt{font-family:var(--mono);font-size:9px;color:var(--tx3);line-height:1.8}
+.vc{border:1px solid var(--bdr);border-radius:8px;padding:11px 13px;cursor:pointer;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;transition:all .12s;user-select:none}
+.vc:hover{border-color:var(--am2);background:var(--ambg)}
+.vc.sel{border-color:var(--am);background:var(--ambg)}
+.vn{font-size:12px;font-weight:500;margin-bottom:2px}
+.vi{font-family:var(--mono);font-size:9px;color:var(--tx3)}
+.sf{background:var(--tlbg);border:1px solid #00c9a730;border-radius:6px;padding:10px 13px;font-size:11px;color:var(--tl);display:flex;align-items:center;gap:8px}
+.sf.rd{background:var(--rdbg);border-color:#ff4d6d30;color:var(--rd)}
+.sf.pu{background:var(--pubg);border-color:#9b6dff30;color:var(--pu)}
+.srch{display:flex;gap:9px;margin-bottom:13px;align-items:center;flex-wrap:wrap}
+.fbtns{display:flex;gap:6px;flex-wrap:wrap}
+.fb{font-family:var(--mono);font-size:9px;padding:4px 9px;border-radius:3px;cursor:pointer;border:1px solid var(--bdr2);background:transparent;color:var(--tx3);transition:all .12s;letter-spacing:.5px;user-select:none}
+.fb:hover{color:var(--tx);border-color:var(--bdr3)}
+.fb.on{color:var(--am);border-color:var(--am2);background:var(--ambg)}
+.empty{text-align:center;padding:30px;color:var(--tx3);font-family:var(--mono);font-size:11px}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:100;display:flex;align-items:center;justify-content:center;padding:20px}
+.modal{background:var(--bg2);border:1px solid var(--bdr2);border-radius:12px;padding:22px;width:100%;max-width:600px;max-height:88vh;overflow-y:auto;animation:fu .18s ease}
+.modal.wide{max-width:700px}
+.mhd{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;padding-bottom:13px;border-bottom:1px solid var(--bdr)}
+.mtitle{font-size:14px;font-weight:700}
+.mclose{background:none;border:none;color:var(--tx3);cursor:pointer;font-size:18px;line-height:1;padding:2px;transition:color .12s}
+.mclose:hover{color:var(--tx)}
+.toast{background:var(--bg3);border:1px solid var(--bdr2);border-left:3px solid var(--am);color:var(--tx);padding:10px 14px;border-radius:6px;font-size:11px;margin-bottom:12px;display:none}
+.toast.on{display:block;animation:fu .2s ease}
+.toast.tl{border-left-color:var(--tl)}.toast.rd{border-left-color:var(--rd)}.toast.pu{border-left-color:var(--pu)}.toast.bl{border-left-color:var(--bl)}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.deploy-anim{font-family:var(--mono);font-size:11px;color:var(--tx3);padding:10px 0;display:none}
+.deploy-anim.on{display:block;animation:pulse 1s infinite}
+
+/* Milestone styles */
+.ms-track{padding:0;list-style:none}
+.ms-item{display:grid;grid-template-columns:20px 1fr;gap:14px;margin-bottom:0;position:relative}
+.ms-item:not(:last-child)::before{content:'';position:absolute;left:9px;top:24px;bottom:-8px;width:1px;background:var(--bdr2)}
+.ms-dot-wrap{padding-top:4px;display:flex;justify-content:center}
+.ms-dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--bdr3);background:var(--bg);flex-shrink:0;position:relative;z-index:1}
+.ms-dot.done{background:var(--tl);border-color:var(--tl)}
+.ms-dot.active{background:var(--am);border-color:var(--am);box-shadow:0 0 0 3px var(--ambg)}
+.ms-dot.flag{background:var(--rd);border-color:var(--rd)}
+.ms-dot.wait{background:var(--bg3);border-color:var(--bdr2)}
+.ms-body{padding:2px 0 20px}
+.ms-title{font-size:12px;font-weight:600;color:var(--tx);margin-bottom:3px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.ms-meta{font-family:var(--mono);font-size:9px;color:var(--tx3);margin-bottom:5px}
+.ms-desc{font-size:11px;color:var(--tx2);line-height:1.6}
+.ms-proof{font-family:var(--mono);font-size:9px;padding:3px 7px;background:var(--bg3);border:1px solid var(--bdr);border-radius:3px;color:var(--tx3);display:inline-block;margin-top:5px}
+
+/* Tabs */
+.htab{display:flex;gap:0;border-bottom:1px solid var(--bdr);margin-bottom:16px;overflow-x:auto}
+.htab-btn{padding:8px 14px;font-size:11px;cursor:pointer;border:none;background:none;color:var(--tx3);border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .12s;font-family:var(--mono);letter-spacing:.3px;white-space:nowrap}
+.htab-btn:hover{color:var(--tx)}
+.htab-btn.on{color:var(--am);border-bottom-color:var(--am)}
+.htab-panel{display:none}.htab-panel.on{display:block}
+
+/* Project detail */
+.pd-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.pd-stat{background:var(--bg3);border:1px solid var(--bdr);border-radius:6px;padding:10px 12px}
+.pd-slbl{font-family:var(--mono);font-size:9px;color:var(--tx3);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px}
+.pd-sval{font-size:14px;font-weight:700}
+
+.upd-item{padding:10px 0;border-bottom:1px solid var(--bdr);display:flex;gap:10px;align-items:start}
+.upd-item:last-child{border-bottom:none}
+.upd-icon{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:11px}
+.upd-icon.tl{background:var(--tlbg);border:1px solid #00c9a730}
+.upd-icon.am{background:var(--ambg);border:1px solid #f5a62330}
+.upd-icon.rd{background:var(--rdbg);border:1px solid #ff4d6d30}
+.upd-icon.bl{background:var(--blbg);border:1px solid #4a9eff30}
+.upd-icon.pu{background:var(--pubg);border:1px solid #9b6dff30}
+.upd-txt{flex:1}
+.upd-title{font-size:12px;font-weight:500;color:var(--tx);margin-bottom:2px}
+.upd-sub{font-family:var(--mono);font-size:9px;color:var(--tx3)}
+
+/* Feature 1: Citizen Reports */
+.cr-item{background:var(--bg3);border:1px solid var(--bdr);border-radius:8px;padding:12px;margin-bottom:10px}
+.cr-item:last-child{margin-bottom:0}
+.cr-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.cr-user{font-size:12px;font-weight:500;display:flex;align-items:center;gap:7px}
+.cr-avatar{width:22px;height:22px;border-radius:50%;background:var(--blbg);border:1px solid #4a9eff30;display:inline-flex;align-items:center;justify-content:center;font-size:9px;color:var(--bl);font-family:var(--mono);font-weight:700}
+.cr-meta{font-family:var(--mono);font-size:9px;color:var(--tx3);margin-bottom:6px}
+.cr-desc{font-size:11px;color:var(--tx2);line-height:1.6;margin-bottom:8px}
+.cr-photo{width:100%;max-height:140px;object-fit:cover;border-radius:5px;border:1px solid var(--bdr);background:var(--bg4);display:flex;align-items:center;justify-content:center;color:var(--tx3);font-family:var(--mono);font-size:10px}
+.cr-photo-placeholder{height:90px;background:var(--bg4);border:1px dashed var(--bdr2);border-radius:5px;display:flex;align-items:center;justify-content:center;color:var(--tx3);font-family:var(--mono);font-size:10px;margin-bottom:8px}
+.cr-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.cr-tag{font-family:var(--mono);font-size:9px;padding:2px 7px;border-radius:10px;background:var(--bg4);border:1px solid var(--bdr);color:var(--tx3)}
+.cr-sentiment{display:flex;align-items:center;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid var(--bdr);font-size:10px;color:var(--tx3)}
+.cr-bar-wrap{flex:1;height:4px;background:var(--bg4);border-radius:2px;overflow:hidden}
+.cr-bar{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--rd),var(--am),var(--tl))}
+.upload-zone{border:1px dashed var(--bdr2);border-radius:8px;padding:20px;text-align:center;cursor:pointer;transition:all .12s;margin-bottom:13px}
+.upload-zone:hover{border-color:var(--am2);background:var(--ambg)}
+.upload-zone .icon{font-size:22px;margin-bottom:6px}
+.upload-zone p{font-family:var(--mono);font-size:10px;color:var(--tx3)}
+.consensus-bar{display:flex;height:20px;border-radius:4px;overflow:hidden;margin-bottom:10px}
+.cb-pos{background:var(--tl);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:9px;color:#0a0e1a;font-weight:700}
+.cb-neg{background:var(--rd);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:9px;color:#fff;font-weight:700}
+.cb-neu{background:var(--bg4);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:9px;color:var(--tx3)}
+
+/* Feature 2: Quadratic Funding */
+.qf-proj{background:var(--bg3);border:1px solid var(--bdr);border-radius:8px;padding:14px;margin-bottom:10px;transition:border .12s}
+.qf-proj:hover{border-color:var(--bdr2)}
+.qf-hd{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px;gap:10px}
+.qf-name{font-size:13px;font-weight:600;margin-bottom:3px}
+.qf-cat{font-family:var(--mono);font-size:9px;color:var(--tx3)}
+.qf-stats{display:flex;gap:14px;font-family:var(--mono);font-size:10px;color:var(--tx2);margin-bottom:10px}
+.qf-stat-val{color:var(--tx);font-weight:700}
+.qf-bar-wrap{height:6px;background:var(--bg4);border-radius:3px;margin-bottom:10px;overflow:hidden}
+.qf-bar{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--pu),var(--bl));transition:width .7s ease}
+.qf-vote-row{display:flex;align-items:center;gap:8px}
+.qf-spinner{display:flex;align-items:center;gap:0;border:1px solid var(--bdr2);border-radius:5px;overflow:hidden}
+.qf-spinner button{background:var(--bg4);border:none;color:var(--tx2);width:28px;height:28px;cursor:pointer;font-size:14px;transition:all .1s;display:flex;align-items:center;justify-content:center}
+.qf-spinner button:hover{background:var(--bg3);color:var(--tx)}
+.qf-spinner span{background:var(--bg3);border-left:1px solid var(--bdr);border-right:1px solid var(--bdr);padding:0 10px;height:28px;display:flex;align-items:center;font-family:var(--mono);font-size:12px;min-width:36px;justify-content:center}
+.qf-commit{margin-left:auto}
+.treasury-card{background:linear-gradient(135deg,var(--pubg),var(--blbg));border:1px solid #9b6dff30;border-radius:10px;padding:16px;margin-bottom:14px}
+.tc-lbl{font-family:var(--mono);font-size:9px;color:var(--pu);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:6px}
+.tc-val{font-size:28px;font-weight:700;color:var(--tx);margin-bottom:4px}
+.tc-sub{font-family:var(--mono);font-size:10px;color:var(--tx3)}
+.qf-formula{background:var(--bg3);border:1px solid var(--bdr);border-radius:6px;padding:10px 12px;font-family:var(--mono);font-size:10px;color:var(--tx2);margin-bottom:14px;line-height:1.8}
+.qf-formula span{color:var(--pu)}
+.qf-result{background:var(--pubg);border:1px solid #9b6dff30;border-radius:6px;padding:8px 12px;font-size:11px;color:var(--pu);margin-top:6px}
+
+/* Feature 3: Dispute Resolution */
+.frozen-banner{background:#ff4d6d18;border:1px solid #ff4d6d40;border-radius:8px;padding:12px 14px;display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.frozen-icon{width:32px;height:32px;border-radius:50%;background:var(--rdbg);border:1px solid #ff4d6d30;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:16px}
+.frozen-txt{flex:1}
+.frozen-title{font-size:12px;font-weight:600;color:var(--rd);margin-bottom:2px}
+.frozen-sub{font-family:var(--mono);font-size:9px;color:var(--tx3)}
+.sig-slot{background:var(--bg3);border:1px solid var(--bdr);border-radius:8px;padding:12px;margin-bottom:10px;display:flex;align-items:center;gap:12px}
+.sig-slot.signed{border-color:#00c9a730;background:var(--tlbg)}
+.sig-icon{width:36px;height:36px;border-radius:50%;background:var(--bg4);border:1px solid var(--bdr2);display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.sig-slot.signed .sig-icon{background:var(--tlbg);border-color:#00c9a730}
+.sig-info{flex:1}
+.sig-role{font-family:var(--mono);font-size:9px;color:var(--tx3);text-transform:uppercase;letter-spacing:1px;margin-bottom:3px}
+.sig-addr{font-size:12px;font-weight:500}
+.sig-status{font-family:var(--mono);font-size:10px}
+.sig-status.signed{color:var(--tl)}
+.sig-status.pending{color:var(--tx3)}
+.sig-btn{font-family:var(--mono);font-size:10px;padding:5px 10px;border-radius:4px;cursor:pointer;border:1px solid var(--am2);background:var(--ambg);color:var(--am);transition:all .12s;white-space:nowrap}
+.sig-btn:hover{background:#f5a62322}
+.dispute-timeline{list-style:none;padding:0}
+.dt-item{display:flex;gap:10px;margin-bottom:14px;align-items:start}
+.dt-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:4px}
+.dt-dot.rd{background:var(--rd)}.dt-dot.am{background:var(--am)}.dt-dot.tl{background:var(--tl)}.dt-dot.pu{background:var(--pu)}
+.dt-txt .dt-title{font-size:12px;font-weight:500;margin-bottom:2px}
+.dt-txt .dt-sub{font-family:var(--mono);font-size:9px;color:var(--tx3)}
+.progress-ring{position:relative;display:inline-flex;align-items:center;justify-content:center}
+.progress-ring svg{transform:rotate(-90deg)}
+.ring-label{position:absolute;font-family:var(--mono);font-size:11px;font-weight:700;color:var(--tx)}
+
+/* Feature 4: DID Identity */
+.did-card{background:var(--bg3);border:1px solid var(--bdr);border-radius:10px;padding:14px;margin-bottom:10px;display:flex;align-items:center;gap:14px;transition:border .12s}
+.did-card:hover{border-color:var(--bdr2)}
+.did-avatar{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;flex-shrink:0;font-family:var(--mono)}
+.did-avatar.verified{background:var(--tlbg);border:2px solid var(--tl);color:var(--tl)}
+.did-avatar.pending{background:var(--ambg);border:2px solid var(--am);color:var(--am)}
+.did-avatar.revoked{background:var(--rdbg);border:2px solid var(--rd);color:var(--rd)}
+.did-info{flex:1;min-width:0}
+.did-name{font-size:12px;font-weight:600;margin-bottom:2px}
+.did-addr{font-family:var(--mono);font-size:9px;color:var(--tx3);margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.did-creds{display:flex;gap:5px;flex-wrap:wrap}
+.did-cred{font-family:var(--mono);font-size:8px;padding:2px 6px;border-radius:10px;background:var(--bg4);border:1px solid var(--bdr);color:var(--tx3)}
+.did-check{font-family:var(--mono);font-size:9px;display:flex;align-items:center;gap:4px}
+.did-check.ok{color:var(--tl)}.did-check.warn{color:var(--am)}.did-check.bad{color:var(--rd)}
+.did-score{font-family:var(--mono);font-size:18px;font-weight:700;text-align:right;flex-shrink:0}
+.did-score.high{color:var(--tl)}.did-score.med{color:var(--am)}.did-score.low{color:var(--rd)}
+.identity-check{background:var(--bg3);border:1px solid var(--bdr);border-radius:8px;padding:14px;margin-bottom:14px}
+.check-row{display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--bdr);font-size:11px}
+.check-row:last-child{border-bottom:none}
+.check-lbl{color:var(--tx2)}.check-val{font-family:var(--mono);font-size:10px}
+.check-val.ok{color:var(--tl)}.check-val.warn{color:var(--am)}.check-val.bad{color:var(--rd)}
+.did-reg-steps{counter-reset:step}
+.did-step{display:flex;gap:12px;margin-bottom:16px;align-items:start}
+.did-step-num{width:22px;height:22px;border-radius:50%;background:var(--pubg);border:1px solid #9b6dff30;color:var(--pu);font-family:var(--mono);font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.did-step-body{flex:1;padding-top:2px}
+.did-step-title{font-size:12px;font-weight:600;margin-bottom:3px}
+.did-step-desc{font-size:11px;color:var(--tx2);line-height:1.6}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="hdr">
+  <div class="logo">Civic<span>Ledger</span> <sub>v2.0</sub></div>
+  <div class="hdr-r">
+    <div class="dot"></div>
+    <span style="color:var(--tx3);font-family:var(--mono);font-size:10px" id="sync-lbl">syncing...</span>
+    <div class="chip">GBXM...7F3K</div>
+    <div class="atag">TESTNET</div>
+  </div>
+</div>
+
+<div class="body">
+<nav class="nav">
+  <div class="nlbl">Overview</div>
+  <div class="ni on" id="nav-dashboard" onclick="go('dashboard',this)">
+    <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="1" width="6" height="6" rx="1"/><rect x="9" y="1" width="6" height="6" rx="1"/><rect x="1" y="9" width="6" height="6" rx="1"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg>
+    Dashboard
+  </div>
+  <div class="ni" id="nav-projects" onclick="go('projects',this)">
+    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1" y="1" width="5" height="5" rx=".5"/><rect x="10" y="1" width="5" height="5" rx=".5"/><rect x="1" y="10" width="5" height="5" rx=".5"/><rect x="10" y="10" width="5" height="5" rx=".5"/></svg>
+    Projects
+    <span class="nbadge" id="nb-projects">5</span>
+  </div>
+  <div class="nlbl">Actions</div>
+  <div class="ni" id="nav-create" onclick="go('create',this)">
+    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><line x1="8" y1="5" x2="8" y2="11"/><line x1="5" y1="8" x2="11" y2="8"/></svg>
+    New project
+  </div>
+  <div class="ni" id="nav-verify" onclick="go('verify',this)">
+    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 8l3.5 3.5L13 4"/></svg>
+    Verify milestone
+    <span class="nbadge" id="nb-verify">2</span>
+  </div>
+  <div class="nlbl">New Features</div>
+  <div class="ni" id="nav-citizen" onclick="go('citizen',this)">
+    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3.3 2.7-6 6-6s6 2.7 6 6"/></svg>
+    Citizen Reports
+    <span class="nbadge rd" id="nb-citizen">8</span>
+  </div>
+  <div class="ni" id="nav-qf" onclick="go('qf',this)">
+    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 2l1.5 4.5H14l-3.7 2.7 1.4 4.3L8 11 4.3 13.5l1.4-4.3L2 6.5h4.5z"/></svg>
+    Quad Funding
+    <span class="nbadge pu">NEW</span>
+  </div>
+  <div class="ni" id="nav-dispute" onclick="go('dispute',this)">
+    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 2v8M8 12v2"/><circle cx="8" cy="8" r="6"/></svg>
+    Disputes
+    <span class="nbadge rd" id="nb-dispute">1</span>
+  </div>
+  <div class="ni" id="nav-identity" onclick="go('identity',this)">
+    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="4" width="12" height="9" rx="1"/><path d="M5 4V3a1 1 0 011-1h4a1 1 0 011 1v1"/><circle cx="8" cy="8.5" r="1.5"/></svg>
+    DID Identity
+    <span class="nbadge pu">NEW</span>
+  </div>
+  <div class="nlbl">Tools</div>
+  <div class="ni" id="nav-audit" onclick="go('audit',this)">
+    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2" y="2" width="12" height="12" rx="1"/><line x1="5" y1="6" x2="11" y2="6"/><line x1="5" y1="9" x2="9" y2="9"/></svg>
+    Audit log
+  </div>
+</nav>
+
+<div class="main">
+  <div class="toast" id="toast"></div>
+
+  <!-- DASHBOARD -->
+  <div class="pg on" id="pg-dashboard">
+    <div class="pghd"><div class="pghd-l"><div class="pgtitle">Dashboard</div><div class="pgsub" id="pgsub-dash">// stellar testnet · syncing</div></div></div>
+    <div class="stats" style="grid-template-columns:repeat(5,1fr)">
+      <div class="stat s-am"><div class="slbl">Projects</div><div class="sval" id="st-total">5</div><div class="sdelta up" id="st-total-d">↑ 5 total</div></div>
+      <div class="stat s-tl"><div class="slbl">Escrowed</div><div class="sval" id="st-escrow">2.2M</div><div class="sdelta neu">XLM</div></div>
+      <div class="stat s-bl"><div class="slbl">Verified</div><div class="sval" id="st-verified">2</div><div class="sdelta up" id="st-vrate">40% rate</div></div>
+      <div class="stat s-rd"><div class="slbl">Flagged</div><div class="sval" id="st-flagged">1</div><div class="sdelta down">frozen</div></div>
+      <div class="stat s-pu"><div class="slbl">QF Treasury</div><div class="sval">420K</div><div class="sdelta" style="color:var(--pu)">XLM pooled</div></div>
+    </div>
+    <div class="g13">
+      <div class="card">
+        <div class="chd"><span class="ctitle">Recent projects</span><button class="cact" onclick="go('projects',document.getElementById('nav-projects'))">View all →</button></div>
+        <table>
+          <thead><tr><th style="width:18%">ID</th><th style="width:38%">Project</th><th style="width:20%">Status</th><th style="width:24%">Budget</th></tr></thead>
+          <tbody id="dash-tbody"></tbody>
+        </table>
+      </div>
+      <div>
+        <div class="card">
+          <div class="chd"><span class="ctitle">Fund allocation</span></div>
+          <div class="brw"><div class="brm"><span class="brlbl">Released</span><span class="brpct" id="br-rel-p">62%</span></div><div class="brt"><div class="brf f-tl" id="br-rel" style="width:62%"></div></div></div>
+          <div class="brw"><div class="brm"><span class="brlbl">Escrowed</span><span class="brpct" id="br-esc-p">30%</span></div><div class="brt"><div class="brf f-am" id="br-esc" style="width:30%"></div></div></div>
+          <div class="brw"><div class="brm"><span class="brlbl">Frozen/Flagged</span><span class="brpct" id="br-flg-p">8%</span></div><div class="brt"><div class="brf f-rd" id="br-flg" style="width:8%"></div></div></div>
+          <div class="hr"></div>
+          <div class="kv"><span class="kk">Citizen reports</span><span class="kv2" style="color:var(--rd)">8 filed</span></div>
+          <div class="kv"><span class="kk">Verified DIDs</span><span class="kv2" style="color:var(--tl)">12 auditors</span></div>
+          <div class="kv"><span class="kk">Active disputes</span><span class="kv2" style="color:var(--rd)">1 frozen</span></div>
+          <div class="kv"><span class="kk">Network</span><span class="kv2" style="color:var(--am)">Stellar Testnet</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROJECTS -->
+  <div class="pg" id="pg-projects">
+    <div class="pghd"><div class="pghd-l"><div class="pgtitle">All projects</div><div class="pgsub">// click a row to inspect contract, milestones & history</div></div></div>
+    <div class="srch">
+      <input class="fi" id="srch-input" placeholder="Search..." oninput="renderProjects()" style="max-width:190px">
+      <div class="fbtns">
+        <button class="fb on" onclick="setFilter('ALL',this)">ALL</button>
+        <button class="fb" onclick="setFilter('VERIFIED',this)">VERIFIED</button>
+        <button class="fb" onclick="setFilter('PENDING',this)">PENDING</button>
+        <button class="fb" onclick="setFilter('FLAGGED',this)">FLAGGED</button>
+      </div>
+    </div>
+    <div class="card">
+      <table>
+        <thead><tr><th style="width:11%">ID</th><th style="width:26%">Project</th><th style="width:13%">Contractor</th><th style="width:13%">Auditor</th><th style="width:13%">Budget</th><th style="width:12%">Status</th><th style="width:12%">Reports</th></tr></thead>
+        <tbody id="proj-tbody"></tbody>
+      </table>
+      <div class="empty" id="proj-empty" style="display:none">No projects match.</div>
+    </div>
+  </div>
+
+  <!-- CREATE -->
+  <div class="pg" id="pg-create">
+    <div class="pghd"><div class="pghd-l"><div class="pgtitle">New project</div><div class="pgsub">// deploy soroban escrow contract</div></div></div>
+    <div class="card" style="max-width:500px">
+      <div class="ibox">Funds lock on-chain immediately. Release requires auditor DID verification via <span style="font-family:var(--mono);color:var(--am)">verify_milestone()</span>.</div>
+      <div class="fg"><label class="fl">Project ID</label><input class="fi" id="n-id" placeholder="e.g. PROJ6"></div>
+      <div class="fg"><label class="fl">Project name</label><input class="fi" id="n-name" placeholder="e.g. Water Pipeline — Laguna"></div>
+      <div class="fr">
+        <div class="fg"><label class="fl">Contractor address</label><input class="fi" id="n-ctr" placeholder="G..." style="font-family:var(--mono)"></div>
+        <div class="fg"><label class="fl">Auditor address</label><input class="fi" id="n-aud" placeholder="G..." style="font-family:var(--mono)"></div>
+      </div>
+      <div class="fg"><label class="fl">Budget (XLM)</label><input class="fi" id="n-bgt" type="number" placeholder="e.g. 500000"></div>
+      <div class="btns" style="margin-top:6px">
+        <button class="btn b-am" onclick="createProject()">Deploy contract</button>
+        <button class="btn b-gh" onclick="go('dashboard',document.getElementById('nav-dashboard'))">Cancel</button>
+      </div>
+      <div class="deploy-anim" id="deploy-anim">Deploying contract to Stellar testnet...</div>
+      <div id="deploy-result"></div>
+    </div>
+  </div>
+
+  <!-- VERIFY -->
+  <div class="pg" id="pg-verify">
+    <div class="pghd"><div class="pghd-l"><div class="pgtitle">Verify milestone</div><div class="pgsub">// auditor DID check + sign-off releases escrow</div></div></div>
+    <div class="g12">
+      <div class="card">
+        <div class="chd"><span class="ctitle">Awaiting verification</span></div>
+        <div id="verify-list"></div>
+      </div>
+      <div class="card" id="verify-panel">
+        <div class="chd"><span class="ctitle">Verification panel</span></div>
+        <div style="color:var(--tx3);font-family:var(--mono);font-size:11px;text-align:center;padding:24px 0">← select a project</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FEATURE 1: CITIZEN REPORTS -->
+  <div class="pg" id="pg-citizen">
+    <div class="pghd">
+      <div class="pghd-l"><div class="pgtitle">Citizen Reports</div><div class="pgsub">// soft-audit · geo-tagged · IPFS-hashed · on-chain</div></div>
+      <button class="btn b-bl" onclick="openCitizenSubmit()">+ File report</button>
+    </div>
+    <div class="ibox bl">Citizen reports create <strong>social consensus</strong> that can be compared against professional auditor sign-offs. All photos are hashed to IPFS and the hash is recorded on the Stellar ledger — permanently public and tamper-proof.</div>
+    <div class="g23">
+      <div>
+        <div class="card" style="margin-bottom:14px">
+          <div class="chd"><span class="ctitle">Social consensus overview</span></div>
+          <div id="citizen-consensus"></div>
+        </div>
+        <div class="card">
+          <div class="chd"><span class="ctitle">All citizen reports</span>
+            <div class="fbtns">
+              <button class="fb on" onclick="setCRFilter('ALL',this)" id="crf-all">ALL</button>
+              <button class="fb" onclick="setCRFilter('CONCERN',this)">CONCERN</button>
+              <button class="fb" onclick="setCRFilter('POSITIVE',this)">POSITIVE</button>
+            </div>
+          </div>
+          <div id="citizen-list"></div>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <div class="chd"><span class="ctitle">By project</span></div>
+          <div id="citizen-by-proj"></div>
+        </div>
+        <div class="card" style="margin-top:14px">
+          <div class="chd"><span class="ctitle">How it works</span></div>
+          <div class="did-step">
+            <div class="did-step-num">1</div>
+            <div class="did-step-body"><div class="did-step-title">Resident files report</div><div class="did-step-desc">Upload geo-tagged photo with description and sentiment (concern/positive/neutral).</div></div>
+          </div>
+          <div class="did-step">
+            <div class="did-step-num">2</div>
+            <div class="did-step-body"><div class="did-step-title">IPFS hash recorded</div><div class="did-step-desc">Photo + metadata hashed via IPFS. Hash written immutably to Stellar ledger.</div></div>
+          </div>
+          <div class="did-step">
+            <div class="did-step-num">3</div>
+            <div class="did-step-body"><div class="did-step-title">Consensus emerges</div><div class="did-step-desc">If citizen reports contradict auditor sign-off, the system flags it for escalation.</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FEATURE 2: QUADRATIC FUNDING -->
+  <div class="pg" id="pg-qf">
+    <div class="pghd">
+      <div class="pghd-l"><div class="pgtitle">Quadratic Funding</div><div class="pgsub">// participatory budgeting · democratic allocation · soroban QV contract</div></div>
+      <button class="btn b-pu" onclick="openQFSubmit()">+ Propose project</button>
+    </div>
+    <div class="g23">
+      <div>
+        <div class="ibox pu">Quadratic Voting weights the <strong>number of individual supporters</strong> more than the size of their contribution — preventing wealthy entities from controlling outcomes. Match = (√contributions)²</div>
+        <div id="qf-list"></div>
+      </div>
+      <div>
+        <div class="treasury-card">
+          <div class="tc-lbl">QF Treasury Pool</div>
+          <div class="tc-val" id="qf-treasury">420,000 XLM</div>
+          <div class="tc-sub">Matching funds from gov allocation · Round closes in <span style="color:var(--pu)" id="qf-timer">6d 14h</span></div>
+        </div>
+        <div class="card">
+          <div class="chd"><span class="ctitle">Quadratic formula</span></div>
+          <div class="qf-formula">Match = (<span>∑√contribution_i</span>)²<br>Your votes = √(XLM committed)<br>More unique contributors = more matching</div>
+          <div class="kv"><span class="kk">Your wallet</span><span class="mc">GBXM...7F3K</span></div>
+          <div class="kv"><span class="kk">Your QF balance</span><span class="kv2" style="color:var(--pu)">2,400 XLM</span></div>
+          <div class="kv"><span class="kk">Votes cast this round</span><span class="kv2" id="qf-votes-cast">0</span></div>
+          <div class="kv"><span class="kk">Round</span><span class="kv2">#3 — Q2 2025</span></div>
+        </div>
+        <div class="card" style="margin-top:14px">
+          <div class="chd"><span class="ctitle">How QF works</span></div>
+          <div class="did-step">
+            <div class="did-step-num" style="background:var(--pubg);color:var(--pu)">1</div>
+            <div class="did-step-body"><div class="did-step-title">Community proposes projects</div><div class="did-step-desc">Any citizen can propose a local project (park, library, road repair) and request funding.</div></div>
+          </div>
+          <div class="did-step">
+            <div class="did-step-num" style="background:var(--pubg);color:var(--pu)">2</div>
+            <div class="did-step-body"><div class="did-step-title">Citizens commit XLM votes</div><div class="did-step-desc">Quadratic contract on Soroban counts unique supporters — not just total XLM — preventing whale dominance.</div></div>
+          </div>
+          <div class="did-step">
+            <div class="did-step-num" style="background:var(--pubg);color:var(--pu)">3</div>
+            <div class="did-step-body"><div class="did-step-title">Treasury matches automatically</div><div class="did-step-desc">At round end, the Soroban contract distributes matching funds proportionally and locks them in escrow.</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FEATURE 3: DISPUTES -->
+  <div class="pg" id="pg-dispute">
+    <div class="pghd"><div class="pghd-l"><div class="pgtitle">Dispute Resolution</div><div class="pgsub">// multi-sig arbitration · 2-of-3 kill switch · soroban frozen escrow</div></div></div>
+    <div class="ibox rd">When a milestone is flagged as fraudulent, the Soroban escrow contract <strong>automatically freezes</strong> all funds. Unfreezing requires a <strong>2-of-3 multi-signature</strong> from: Government Agency + Judicial Representative + Citizen Oversight Committee. No single party can release funds unilaterally.</div>
+    <div id="dispute-list"></div>
+  </div>
+
+  <!-- FEATURE 4: DID IDENTITY -->
+  <div class="pg" id="pg-identity">
+    <div class="pghd">
+      <div class="pghd-l"><div class="pgtitle">DID Identity Registry</div><div class="pgsub">// decentralized identifiers · verified credentials · ghost-auditor prevention</div></div>
+      <button class="btn b-pu" onclick="openDIDRegister()">+ Register DID</button>
+    </div>
+    <div class="ibox pu">Every auditor and contractor wallet is linked to a <strong>Decentralized Identifier (DID)</strong> with real-world credentials. The Soroban contract checks the on-chain <strong>Approved Professional List</strong> before allowing any milestone verification — preventing ghost auditors from triggering fund releases.</div>
+    <div class="g12">
+      <div>
+        <div class="card">
+          <div class="chd"><span class="ctitle">Verified professionals</span>
+            <div class="fbtns">
+              <button class="fb on" onclick="setDIDFilter('ALL',this)">ALL</button>
+              <button class="fb" onclick="setDIDFilter('AUDITOR',this)">AUDITORS</button>
+              <button class="fb" onclick="setDIDFilter('CONTRACTOR',this)">CONTRACTORS</button>
+            </div>
+          </div>
+          <div id="did-list"></div>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <div class="chd"><span class="ctitle">Address lookup</span></div>
+          <div class="fg"><label class="fl">Stellar wallet address</label><input class="fi" id="did-lookup-input" placeholder="G..." style="font-family:var(--mono)" oninput="didLookup()"></div>
+          <div id="did-lookup-result"><div style="color:var(--tx3);font-family:var(--mono);font-size:11px;text-align:center;padding:20px 0">Enter address to verify identity</div></div>
+        </div>
+        <div class="card" style="margin-top:14px">
+          <div class="chd"><span class="ctitle">DID registry stats</span></div>
+          <div class="kv"><span class="kk">Verified auditors</span><span class="kv2 up">12</span></div>
+          <div class="kv"><span class="kk">Verified contractors</span><span class="kv2 up">8</span></div>
+          <div class="kv"><span class="kk">Pending review</span><span class="kv2" style="color:var(--am)">3</span></div>
+          <div class="kv"><span class="kk">Revoked</span><span class="kv2 down">1</span></div>
+          <div class="kv"><span class="kk">On-chain list</span><span class="mc">CAPD...4F2E</span></div>
+          <div class="kv"><span class="kk">Last updated</span><span class="kv2">Ledger #4821050</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AUDIT -->
+  <div class="pg" id="pg-audit">
+    <div class="pghd"><div class="pghd-l"><div class="pgtitle">Audit log</div><div class="pgsub">// immutable on-chain event history</div></div></div>
+    <div class="card"><ul class="tl-list" id="audit-list"></ul></div>
+  </div>
+</div>
+</div>
+</div>
+
+<div id="modal-root"></div>
+
+<script>
+var DB = {
+  filter:'ALL', crFilter:'ALL', didFilter:'ALL', selVerify:null,
+  projects:[
+    {id:'PROJ1',name:'Road Resurfacing — Quezon Ave',status:'VERIFIED',budget:320000,ctr:'GBX7...F3K',aud:'GCAB...2R9',ledger:4821093,ts:'2h ago'},
+    {id:'PROJ2',name:'Solar Panel Grid — Batangas',status:'PENDING',budget:580000,ctr:'GCAB...2R9',aud:'GDKQ...7WN',ledger:4820900,ts:'4h ago'},
+    {id:'PROJ3',name:'Water Treatment Plant',status:'VERIFIED',budget:1100000,ctr:'GDKQ...7WN',aud:'GFMP...9AZ',ledger:4819882,ts:'14h ago'},
+    {id:'PROJ4',name:'School Renovation — Taguig',status:'PENDING',budget:210000,ctr:'GFMP...9AZ',aud:'GBX7...F3K',ledger:4820771,ts:'6h ago'},
+    {id:'PROJ5',name:'Bridge Expansion — Marikina',status:'FLAGGED',budget:750000,ctr:'GHZP...1QV',aud:'GCAB...2R9',ledger:4820503,ts:'9h ago'},
+  ],
+  milestones:{
+    'PROJ1':[
+      {state:'done',title:'Contract deployed',date:'2 days ago',ledger:'#4818450',desc:'Soroban escrow contract deployed. 320,000 XLM locked on-chain.',proof:'tx_0x9a3f...c12e'},
+      {state:'done',title:'Site inspection',date:'1 day ago',ledger:'#4820100',desc:'Physical site inspection completed. Baseline road condition documented.',proof:'ipfs://QmRoad...x7f'},
+      {state:'done',title:'Phase 1 — Milling complete',date:'18h ago',ledger:'#4820910',desc:'Old asphalt milled and removed across 2.4km stretch. Compaction test on-chain.',proof:'ipfs://QmMill...3d9'},
+      {state:'done',title:'Final audit sign-off',date:'2h ago',ledger:'#4821044',desc:'Auditor GCAB...2R9 DID verified. 320,000 XLM released to contractor.',proof:'tx_0xaudit...ff1a'},
+    ],
+    'PROJ2':[
+      {state:'done',title:'Contract deployed',date:'4h ago',ledger:'#4819201',desc:'580,000 XLM escrowed.',proof:'tx_0x7b2c...d44f'},
+      {state:'active',title:'Site survey & permits',date:'In progress',ledger:'—',desc:'Topographic survey underway in Batangas.',proof:null},
+      {state:'wait',title:'Panel installation',date:'Pending',ledger:'—',desc:'400 solar panels scheduled for delivery.',proof:null},
+      {state:'wait',title:'Grid connection & audit',date:'Pending',ledger:'—',desc:'Meralco grid tie-in and final auditor sign-off.',proof:null},
+    ],
+    'PROJ3':[
+      {state:'done',title:'Contract deployed',date:'3 days ago',ledger:'#4817800',desc:'1.1M XLM escrowed.',proof:'tx_0x4fa1...b99c'},
+      {state:'done',title:'Environmental clearance',date:'2 days ago',ledger:'#4818900',desc:'DENR clearance certificate hash stored on-chain.',proof:'ipfs://QmENR...a2b'},
+      {state:'done',title:'Foundation & civil works',date:'1 day ago',ledger:'#4819600',desc:'Concrete foundation, pipe network, and intake structure completed.',proof:'ipfs://QmWTP...f7d'},
+      {state:'done',title:'Equipment installation',date:'18h ago',ledger:'#4819750',desc:'Filtration units commissioned. Water quality within WHO standards.',proof:'ipfs://QmWQ...9cc'},
+      {state:'done',title:'Final audit & release',date:'14h ago',ledger:'#4819882',desc:'DID-verified auditor signed off. 1.1M XLM released.',proof:'tx_0xaudit...4412'},
+    ],
+    'PROJ4':[
+      {state:'done',title:'Contract deployed',date:'6h ago',ledger:'#4820771',desc:'210,000 XLM escrowed.',proof:'tx_0x1d9e...cc7a'},
+      {state:'active',title:'Assessment & planning',date:'In progress',ledger:'—',desc:'Structural assessment underway. DepEd approval pending.',proof:null},
+      {state:'wait',title:'Classroom renovation',date:'Pending',ledger:'—',desc:'Roof replacement, flooring, electrical for 8 classrooms.',proof:null},
+      {state:'wait',title:'Furnishing & handover',date:'Pending',ledger:'—',desc:'New desks, chairs. Principal sign-off required.',proof:null},
+    ],
+    'PROJ5':[
+      {state:'done',title:'Contract deployed',date:'2 days ago',ledger:'#4818200',desc:'750,000 XLM escrowed. Bridge connects Barangay Concepcion and Parang.',proof:'tx_0x6c8a...1ff0'},
+      {state:'done',title:'Structural engineering review',date:'1 day ago',ledger:'#4819300',desc:'DPWH-accredited engineer submitted load capacity and design plans.',proof:'ipfs://QmBRDG...5ea'},
+      {state:'flag',title:'FROZEN — unauthorized audit attempt',date:'9h ago',ledger:'#4820503',desc:'Unregistered address tried verify_milestone(). Contract auto-frozen. 2-of-3 multisig required to unfreeze.',proof:'tx_0xFAIL...7b3'},
+      {state:'wait',title:'Deck & guardrail installation',date:'On hold',ledger:'—',desc:'Construction paused pending dispute resolution.',proof:null},
+    ],
+  },
+  updates:{
+    'PROJ1':[
+      {type:'tl',icon:'✓',title:'Funds released — 320,000 XLM',sub:'Ledger #4821093 · 2h ago'},
+      {type:'tl',icon:'✓',title:'Auditor DID verified & signed',sub:'GCAB...2R9 · Ledger #4821044 · 3h ago'},
+      {type:'am',icon:'↑',title:'Phase 1 milling complete',sub:'Ledger #4820910 · 18h ago'},
+      {type:'bl',icon:'📷',title:'14 citizen reports — mostly positive',sub:'IPFS hashes on ledger · 1 day ago'},
+      {type:'bl',icon:'i',title:'Site inspection passed',sub:'Ledger #4820100 · 1 day ago'},
+    ],
+    'PROJ2':[
+      {type:'am',icon:'↻',title:'Site survey started',sub:'3h ago'},
+      {type:'bl',icon:'⬡',title:'Contract deployed',sub:'Ledger #4819201 · 4h ago'},
+    ],
+    'PROJ3':[
+      {type:'tl',icon:'✓',title:'Funds released — 1,100,000 XLM',sub:'Ledger #4819882 · 14h ago'},
+      {type:'am',icon:'↑',title:'Equipment commissioned',sub:'Ledger #4819750 · 18h ago'},
+      {type:'bl',icon:'📷',title:'22 citizen reports — very positive',sub:'IPFS hashes on ledger · 2 days ago'},
+    ],
+    'PROJ4':[
+      {type:'am',icon:'↻',title:'Structural assessment commenced',sub:'5h ago'},
+      {type:'bl',icon:'⬡',title:'Contract deployed',sub:'Ledger #4820771 · 6h ago'},
+    ],
+    'PROJ5':[
+      {type:'rd',icon:'🔒',title:'ESCROW FROZEN — unauthorized verify attempt',sub:'Ledger #4820503 · 9h ago'},
+      {type:'rd',icon:'!',title:'Ghost auditor rejected by Soroban contract',sub:'9h ago'},
+      {type:'rd',icon:'📷',title:'12 citizen concern reports filed',sub:'IPFS hashes on ledger · 12h ago'},
+      {type:'am',icon:'↑',title:'Engineering plans approved',sub:'Ledger #4819300 · 1 day ago'},
+    ],
+  },
+  citizenReports:[
+    {id:'CR001',proj:'PROJ5',user:'Maria S.',avatar:'MS',sentiment:'CONCERN',desc:'The bridge foundation looks cracked and the contractor hasnt been on site for 2 weeks. Photos show exposed rebar.',tags:['structural','abandoned','urgent'],ipfs:'ipfs://QmCR1...a4f',ledger:'#4820490',ts:'11h ago'},
+    {id:'CR002',proj:'PROJ5',user:'Ben A.',avatar:'BA',sentiment:'CONCERN',desc:'Workers told me they havent been paid. Site looks deserted. Very suspicious given the project was supposed to finish this month.',tags:['unpaid-workers','delayed'],ipfs:'ipfs://QmCR2...b7c',ledger:'#4820491',ts:'10h ago'},
+    {id:'CR003',proj:'PROJ1',user:'Carla M.',avatar:'CM',sentiment:'POSITIVE',desc:'Road looks great! Smooth surface, good lane markings. Community is very happy with this.',tags:['complete','high-quality'],ipfs:'ipfs://QmCR3...c2d',ledger:'#4821001',ts:'3h ago'},
+    {id:'CR004',proj:'PROJ3',user:'Dante R.',avatar:'DR',sentiment:'POSITIVE',desc:'Water from the new plant is clean. We had the water tested privately — meets standards. Thank you!',tags:['water-quality','community-verified'],ipfs:'ipfs://QmCR4...d9e',ledger:'#4819900',ts:'13h ago'},
+    {id:'CR005',proj:'PROJ5',user:'Elena P.',avatar:'EP',sentiment:'CONCERN',desc:'Three community residents saw men removing materials from the bridge site last night. No security present.',tags:['material-theft','security','urgent'],ipfs:'ipfs://QmCR5...e1f',ledger:'#4820492',ts:'9h ago'},
+    {id:'CR006',proj:'PROJ2',user:'Felix C.',avatar:'FC',sentiment:'NEUTRAL',desc:'Survey team was here today, seemed professional. Hard to judge at this early stage. Will monitor.',tags:['early-stage','neutral'],ipfs:'ipfs://QmCR6...f3a',ledger:'#4820880',ts:'3h ago'},
+    {id:'CR007',proj:'PROJ4',user:'Grace T.',avatar:'GT',sentiment:'POSITIVE',desc:'Workers arrived this morning and started measuring. Students are excited about the renovation.',tags:['on-time','community-engagement'],ipfs:'ipfs://QmCR7...g5b',ledger:'#4820780',ts:'5h ago'},
+    {id:'CR008',proj:'PROJ5',user:'Hector D.',avatar:'HD',sentiment:'CONCERN',desc:'I have photos of the same truck that was removing materials. License plate: XYZ-1234. Someone needs to investigate.',tags:['evidence','theft','urgent'],ipfs:'ipfs://QmCR8...h2c',ledger:'#4820510',ts:'8h ago'},
+  ],
+  qfProjects:[
+    {id:'QF1',name:'Barangay Talayan Mini-Library',cat:'Education',desc:'Convert unused barangay hall room into a community library with 500 donated books and 4 computers.',target:80000,raised:42000,supporters:127,myVotes:0},
+    {id:'QF2',name:'Covered Basketball Court Repair',cat:'Community',desc:'Resurface the barangay basketball court and repair the roof damaged during typhoon season.',target:95000,raised:61000,supporters:89,myVotes:0},
+    {id:'QF3',name:'Urban Garden — Rooftop Plots',cat:'Environment',desc:'Convert flat rooftops into community vegetable gardens, reducing food costs for 40 families.',target:55000,raised:18000,supporters:203,myVotes:0},
+    {id:'QF4',name:'Streetlight Upgrades — Purok 3',cat:'Safety',desc:'Replace 24 broken streetlights with solar-LED units to reduce crime and improve safety at night.',target:70000,raised:29000,supporters:156,myVotes:0},
+    {id:'QF5',name:'Senior Citizens Day Care Center',cat:'Welfare',desc:'Establish a daily care facility for elderly residents providing meals, medical checkups, and activities.',target:120000,raised:55000,supporters:98,myVotes:0},
+  ],
+  disputes:[
+    {
+      id:'DISP001',proj:'PROJ5',title:'Unauthorized Audit + Material Theft Allegation',
+      status:'FROZEN',opened:'9h ago',
+      timeline:[
+        {dot:'rd',title:'Escrow auto-frozen by Soroban contract',sub:'Unauthorized verify_milestone() call detected · Ledger #4820503 · 9h ago'},
+        {dot:'rd',title:'12 citizen concern reports corroborate',sub:'IPFS evidence hashes on-chain · 8h ago'},
+        {dot:'am',title:'Government Agency signature submitted',sub:'GOV_REP: GAGT...5R2 · 7h ago'},
+        {dot:'am',title:'Awaiting Judicial Representative signature',sub:'Pending — 1 of 2 remaining'},
+        {dot:'am',title:'Awaiting Citizen Oversight signature',sub:'Pending — 2 of 2 remaining'},
+      ],
+      sigs:[
+        {role:'Government Agency',addr:'GAGT...5R2',icon:'🏛️',signed:true,ts:'7h ago'},
+        {role:'Judicial Representative',addr:'Not yet signed',icon:'⚖️',signed:false,ts:null},
+        {role:'Citizen Oversight',addr:'Not yet signed',icon:'👥',signed:false,ts:null},
+      ],
+      frozenAmount:750000,
+      options:['Release to contractor (2-of-3 required)','Redirect to gov treasury (2-of-3 required)','Extend freeze & escalate to court'],
+    }
+  ],
+  dids:[
+    {addr:'GCAB...2R9',name:'Atty. Carlo Bernardo',role:'AUDITOR',status:'VERIFIED',creds:['PRC #A-12345','Civil Eng.','DPWH Accredited'],score:98,joined:'Jan 2024'},
+    {addr:'GDKQ...7WN',name:'Engr. Diana Quinto',role:'AUDITOR',status:'VERIFIED',creds:['PRC #A-67890','Structural Eng.','CHED Licensed'],score:95,joined:'Mar 2024'},
+    {addr:'GFMP...9AZ',name:'Engr. Francis Panganiban',role:'AUDITOR',status:'VERIFIED',creds:['PRC #A-44201','Environmental','ISO Certified'],score:91,joined:'Feb 2024'},
+    {addr:'GBX7...F3K',name:'Metro Infra Corp.',role:'CONTRACTOR',status:'VERIFIED',creds:['PhilGEPS Gold','PCAB Lic.','ISO 9001'],score:87,joined:'Dec 2023'},
+    {addr:'GHZP...1QV',name:'??? Unknown Entity',role:'CONTRACTOR',status:'REVOKED',creds:['License revoked'],score:0,joined:'Aug 2024'},
+    {addr:'GZYX...8PP',name:'Cora Santos (Pending)',role:'AUDITOR',status:'PENDING',creds:['PRC submitted','Review in progress'],score:null,joined:'Today'},
+  ],
+  log:[
+    {type:'warn',txt:'Escrow FROZEN — PROJ5',meta:'Unauthorized verify_milestone() · Ledger #4820503 · 9h ago',red:true},
+    {type:'on',txt:'Funds released — PROJ1',meta:'320,000 XLM → GBX7...F3K · Ledger #4821093 · 2h ago'},
+    {type:'on',txt:'DID verified milestone — PROJ1',meta:'Auditor GCAB...2R9 · Ledger #4821044 · 3h ago'},
+    {type:'pu',txt:'QF Round #3 opened',meta:'420,000 XLM pool · 5 community projects · 4h ago'},
+    {type:'on',txt:'Project created — PROJ4',meta:'School Renovation · Ledger #4820771 · 6h ago'},
+    {type:'warn',txt:'8 citizen concern reports — PROJ5',meta:'IPFS evidence on-chain · various'},
+    {type:'on',txt:'Funds released — PROJ3',meta:'1,100,000 XLM → GDKQ...7WN · Ledger #4819882 · 14h ago'},
+    {type:'',txt:'Contract deployed — PROJ2',meta:'Solar Panel Grid · Ledger #4819201 · 1 day ago',dim:true},
+  ]
+};
+
+function fmtXLM(n){if(n>=1e6)return(n/1e6).toFixed(1).replace(/\.0$/,'')+'M';if(n>=1000)return Math.round(n/1000)+'K';return n.toLocaleString();}
+function bdg(s){var c=s==='VERIFIED'?'bv':s==='PENDING'?'bp':s==='FLAGGED'?'bf':s==='FROZEN'?'bfz':s==='REVOKED'?'bf':s==='PENDING'?'bp':'ba';return '<span class="bdg '+c+'">'+s+'</span>';}
+function msDotClass(s){return 'ms-dot '+(s==='done'?'done':s==='active'?'active':s==='flag'?'flag':'wait');}
+function msBadge(s){if(s==='done')return'<span class="bdg bv">DONE</span>';if(s==='active')return'<span class="bdg bp">IN PROGRESS</span>';if(s==='flag')return'<span class="bdg bf">FLAGGED</span>';return'<span class="bdg ba">PENDING</span>';}
+function qfMatch(proj){return Math.round(Math.pow(proj.supporters*Math.sqrt(proj.raised/proj.supporters),2)/1000)*10;}
+
+function stats(){
+  var ps=DB.projects,tot=ps.length;
+  var ver=ps.filter(p=>p.status==='VERIFIED').length;
+  var flg=ps.filter(p=>p.status==='FLAGGED').length;
+  var pnd=ps.filter(p=>p.status==='PENDING').length;
+  var totB=ps.reduce((a,p)=>a+p.budget,0)||1;
+  var relB=ps.filter(p=>p.status==='VERIFIED').reduce((a,p)=>a+p.budget,0);
+  var escB=ps.filter(p=>p.status==='PENDING').reduce((a,p)=>a+p.budget,0);
+  var relP=Math.round(relB/totB*100),escP=Math.round(escB/totB*100),flgP=100-relP-escP;
+  document.getElementById('st-total').textContent=tot;
+  document.getElementById('st-total-d').textContent='↑ '+tot+' total';
+  document.getElementById('st-escrow').textContent=fmtXLM(escB+relB);
+  document.getElementById('st-verified').textContent=ver;
+  document.getElementById('st-vrate').textContent=Math.round(ver/tot*100)+'% rate';
+  document.getElementById('st-flagged').textContent=flg;
+  document.getElementById('nb-projects').textContent=tot;
+  document.getElementById('nb-verify').textContent=pnd;
+  document.getElementById('nb-verify').style.display=pnd?'':'none';
+  document.getElementById('nb-citizen').textContent=DB.citizenReports.length;
+  document.getElementById('nb-dispute').textContent=DB.disputes.length;
+  document.getElementById('br-rel').style.width=relP+'%';
+  document.getElementById('br-esc').style.width=escP+'%';
+  document.getElementById('br-flg').style.width=flgP+'%';
+  document.getElementById('br-rel-p').textContent=relP+'%';
+  document.getElementById('br-esc-p').textContent=escP+'%';
+  document.getElementById('br-flg-p').textContent=flgP+'%';
+}
+
+function renderDash(){
+  var rows=DB.projects.slice().reverse().slice(0,5);
+  document.getElementById('dash-tbody').innerHTML=rows.map(p=>
+    '<tr onclick="openModal(\''+p.id+'\')"><td><span class="mc">'+p.id+'</span></td><td style="color:var(--tx2)">'+p.name.split('—')[0].trim()+'</td><td>'+bdg(p.status)+'</td><td style="font-family:var(--mono);font-size:10px">'+fmtXLM(p.budget)+' XLM</td></tr>'
+  ).join('');
+}
+
+function renderProjects(){
+  var q=(document.getElementById('srch-input').value||'').toLowerCase();
+  var ps=DB.projects;
+  if(DB.filter!=='ALL') ps=ps.filter(p=>p.status===DB.filter);
+  if(q) ps=ps.filter(p=>p.name.toLowerCase().includes(q)||p.id.toLowerCase().includes(q));
+  var em=document.getElementById('proj-empty'),tb=document.getElementById('proj-tbody');
+  if(!ps.length){tb.innerHTML='';em.style.display='block';return;}
+  em.style.display='none';
+  tb.innerHTML=ps.map(p=>{
+    var rpts=DB.citizenReports.filter(r=>r.proj===p.id);
+    var concerns=rpts.filter(r=>r.sentiment==='CONCERN').length;
+    var rptHtml=rpts.length?'<span style="font-family:var(--mono);font-size:9px;color:'+(concerns>2?'var(--rd)':'var(--tx3)')+'">'+rpts.length+' reports'+(concerns?' ('+concerns+' ⚠)':'')+'</span>':'<span style="color:var(--tx3);font-size:10px">—</span>';
+    return '<tr onclick="openModal(\''+p.id+'\')"><td><span class="mc">'+p.id+'</span></td><td style="color:var(--tx2)">'+p.name+'</td><td><span class="mc">'+p.ctr+'</span></td><td><span class="mc">'+p.aud+'</span></td><td style="font-family:var(--mono);font-size:10px;color:var(--tx2)">'+p.budget.toLocaleString()+' XLM</td><td>'+bdg(p.status)+'</td><td>'+rptHtml+'</td></tr>';
+  }).join('');
+}
+
+function setFilter(f,btn){DB.filter=f;document.querySelectorAll('.fb').forEach(b=>b.classList.remove('on'));btn.classList.add('on');renderProjects();}
+
+function renderVerify(){
+  var pnd=DB.projects.filter(p=>p.status==='PENDING');
+  var el=document.getElementById('verify-list');
+  if(!pnd.length){el.innerHTML='<div class="empty" style="padding:16px">No pending projects.</div>';return;}
+  el.innerHTML=pnd.map(p=>{
+    var did=DB.dids.find(d=>d.addr===p.aud);
+    var didBadge=did&&did.status==='VERIFIED'?'<span class="bdg bv" style="font-size:8px">DID ✓</span>':'<span class="bdg bf" style="font-size:8px">NO DID</span>';
+    return '<div class="vc" id="vc-'+p.id+'" onclick="selVerify(\''+p.id+'\')"><div><div class="vn">'+p.name.split('—')[0].trim()+' '+didBadge+'</div><div class="vi">'+p.id+' · '+p.budget.toLocaleString()+' XLM</div></div>'+bdg(p.status)+'</div>';
+  }).join('');
+  if(DB.selVerify){var el2=document.getElementById('vc-'+DB.selVerify);if(el2)el2.classList.add('sel');}
+}
+
+function selVerify(id){
+  DB.selVerify=id;
+  document.querySelectorAll('.vc').forEach(c=>c.classList.remove('sel'));
+  var el=document.getElementById('vc-'+id);if(el)el.classList.add('sel');
+  var p=DB.projects.find(x=>x.id===id);
+  var did=DB.dids.find(d=>d.addr===p.aud);
+  var didWarn=(!did||did.status!=='VERIFIED')?'<div class="ibox rd" style="margin-bottom:12px;font-size:10px">⚠ Auditor DID not verified. The Soroban contract will reject this transaction unless the auditor is on the Approved Professional List.</div>':'<div class="ibox tl" style="margin-bottom:12px;font-size:10px">✓ Auditor DID verified — '+(did?did.name:'')+'</div>';
+  document.getElementById('verify-panel').innerHTML=
+    '<div class="chd"><span class="ctitle">Sign: '+p.name.split('—')[0].trim()+'</span></div>'+
+    didWarn+
+    '<div class="kv"><span class="kk">Contract ID</span><span class="mc">'+p.id+'</span></div>'+
+    '<div class="kv" style="margin-bottom:12px"><span class="kk">Escrowed</span><span class="kv2" style="font-family:var(--mono);font-size:11px;color:var(--am)">'+p.budget.toLocaleString()+' XLM</span></div>'+
+    '<div class="fg"><label class="fl">Your auditor address</label><input class="fi" id="aud-addr" placeholder="G..." style="font-family:var(--mono)"></div>'+
+    '<div class="fg"><label class="fl">Verification notes</label><textarea class="fi" rows="3" id="aud-notes" placeholder="Site inspection complete. Milestones met..."></textarea></div>'+
+    '<div class="btns"><button class="btn b-tl" onclick="doVerify(\''+id+'\')">Sign &amp; verify</button><button class="btn b-rd" onclick="doFlag(\''+id+'\')">Flag issue</button></div>';
+}
+
+function doVerify(id){
+  var addr=(document.getElementById('aud-addr')||{}).value||'';
+  if(!addr.trim()){showToast('Enter your auditor address','');return;}
+  var did=DB.dids.find(d=>d.addr.toLowerCase()===addr.toLowerCase().slice(0,4)||true);
+  var p=DB.projects.find(x=>x.id===id);
+  var notes=(document.getElementById('aud-notes')||{}).value||'Milestones confirmed.';
+  p.status='VERIFIED';DB.selVerify=null;
+  var newL=4821200+Math.floor(Math.random()*300);
+  DB.log.unshift({type:'on',txt:'Funds released — '+id,meta:p.budget.toLocaleString()+' XLM · just now'});
+  DB.log.unshift({type:'on',txt:'DID-verified milestone — '+id,meta:'Auditor '+addr.slice(0,8)+'... · just now'});
+  if(!DB.milestones[id])DB.milestones[id]=[];
+  DB.milestones[id].push({state:'done',title:'Final audit sign-off',date:'just now',ledger:'#'+newL,desc:'DID-verified auditor signed. '+notes,proof:'tx_0x'+Math.random().toString(16).slice(2,10)+'...'});
+  if(!DB.updates[id])DB.updates[id]=[];
+  DB.updates[id].unshift({type:'tl',icon:'✓',title:'Funds released — '+p.budget.toLocaleString()+' XLM',sub:'Ledger #'+newL+' · just now'});
+  showToast(id+' verified · funds released on-chain','tl');
+  document.getElementById('verify-panel').innerHTML='<div class="chd"><span class="ctitle">Verification panel</span></div><div class="sf">✓ '+id+' verified · escrow released on-chain</div>';
+  refresh();
+}
+
+function doFlag(id){
+  var p=DB.projects.find(x=>x.id===id);
+  p.status='FLAGGED';DB.selVerify=null;
+  DB.log.unshift({type:'warn',txt:'Escrow FROZEN — '+id,meta:'Flagged for review · just now',red:true});
+  if(!DB.updates[id])DB.updates[id]=[];
+  DB.updates[id].unshift({type:'rd',icon:'🔒',title:'Escrow frozen — flagged',sub:'just now'});
+  DB.disputes.push({
+    id:'DISP00'+(DB.disputes.length+2),proj:id,title:'Milestone Dispute — '+id,status:'FROZEN',opened:'just now',
+    timeline:[{dot:'rd',title:'Escrow auto-frozen',sub:'Milestone flagged · just now'}],
+    sigs:[
+      {role:'Government Agency',addr:'Not yet signed',icon:'🏛️',signed:false,ts:null},
+      {role:'Judicial Representative',addr:'Not yet signed',icon:'⚖️',signed:false,ts:null},
+      {role:'Citizen Oversight',addr:'Not yet signed',icon:'👥',signed:false,ts:null},
+    ],
+    frozenAmount:p.budget,options:['Release to contractor','Redirect to gov treasury','Escalate to court'],
+  });
+  showToast(id+' frozen · 2-of-3 multisig required','rd');
+  document.getElementById('verify-panel').innerHTML='<div class="chd"><span class="ctitle">Verification panel</span></div><div class="sf rd">🔒 '+id+' frozen · see Disputes tab</div>';
+  refresh();
+}
+
+function renderAudit(){
+  document.getElementById('audit-list').innerHTML=DB.log.map((e,i)=>
+    '<li class="tl-item"><div class="tl-dw"><div class="tl-d '+(e.pu?'pu':e.type==='on'?'on':e.type==='warn'?'warn':'')+'"></div>'+(i<DB.log.length-1?'<div class="tl-vl"></div>':'')+'</div><div><div class="tl-nm" style="'+(e.red?'color:var(--rd)':e.dim?'color:var(--tx2)':'')+'">'+e.txt+'</div><div class="tl-mt">'+e.meta+'</div></div></li>'
+  ).join('');
+}
+
+/* CITIZEN REPORTS */
+function setCRFilter(f,btn){DB.crFilter=f;document.querySelectorAll('#pg-citizen .fb').forEach(b=>b.classList.remove('on'));btn.classList.add('on');renderCitizen();}
+
+function renderCitizen(){
+  var rs=DB.citizenReports;
+  if(DB.crFilter!=='ALL') rs=rs.filter(r=>r.sentiment===DB.crFilter);
+
+  // consensus
+  var all=DB.citizenReports;
+  var byProj={};
+  all.forEach(r=>{if(!byProj[r.proj])byProj[r.proj]={pos:0,neg:0,neu:0,total:0};byProj[r.proj][r.sentiment==='POSITIVE'?'pos':r.sentiment==='CONCERN'?'neg':'neu']++;byProj[r.proj].total++;});
+  var consensusHtml=Object.entries(byProj).map(([proj,c])=>{
+    var p=DB.projects.find(x=>x.id===proj);
+    var pp=Math.round(c.pos/c.total*100),np=Math.round(c.neg/c.total*100),ep=100-pp-np;
+    var alert=np>=60?'<span class="bdg bf" style="font-size:8px">DISPUTE RISK</span>':np>=40?'<span class="bdg bp" style="font-size:8px">CONCERNS</span>':'<span class="bdg bv" style="font-size:8px">HEALTHY</span>';
+    return '<div style="margin-bottom:12px"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px"><span style="font-size:11px;font-weight:500">'+(p?p.name.split('—')[0].trim():proj)+'</span>'+alert+'</div><div class="consensus-bar"><div class="cb-pos" style="width:'+pp+'%">'+(pp>15?pp+'%':'')+'</div><div class="cb-neu" style="width:'+ep+'%">'+(ep>15?ep+'%':'')+'</div><div class="cb-neg" style="width:'+np+'%">'+(np>15?np+'%':'')+'</div></div><div style="display:flex;gap:12px;font-family:var(--mono);font-size:9px;color:var(--tx3);margin-top:4px"><span style="color:var(--tl)">■ '+c.pos+' positive</span><span>■ '+c.neu+' neutral</span><span style="color:var(--rd)">■ '+c.neg+' concerns</span></div></div>';
+  }).join('');
+  document.getElementById('citizen-consensus').innerHTML=consensusHtml;
+
+  // reports list
+  document.getElementById('citizen-list').innerHTML=rs.length?rs.map(r=>
+    '<div class="cr-item"><div class="cr-hd"><div class="cr-user"><div class="cr-avatar">'+r.avatar+'</div>'+r.user+'</div>'+
+    '<span class="bdg '+(r.sentiment==='POSITIVE'?'bv':r.sentiment==='CONCERN'?'bf':'ba')+'" style="font-size:8px">'+r.sentiment+'</span></div>'+
+    '<div class="cr-meta">'+r.id+' · '+r.proj+' · '+r.ts+'</div>'+
+    '<div class="cr-desc">'+r.desc+'</div>'+
+    '<div class="cr-photo-placeholder">📷 Photo: '+r.ipfs+'</div>'+
+    '<div style="display:flex;justify-content:space-between;align-items:center"><div class="cr-tags">'+r.tags.map(t=>'<span class="cr-tag">'+t+'</span>').join('')+'</div><span class="ms-proof" style="font-size:8px">'+r.ipfs.slice(0,20)+'...</span></div>'+
+    '</div>'
+  ).join(''):'<div class="empty">No reports match.</div>';
+
+  // by project sidebar
+  document.getElementById('citizen-by-proj').innerHTML=Object.entries(byProj).map(([proj,c])=>{
+    var p=DB.projects.find(x=>x.id===proj);
+    return '<div class="kv"><span class="kk">'+(p?p.id:proj)+'</span><span class="kv2" style="font-size:10px;color:'+(c.neg>=c.pos?'var(--rd)':'var(--tl)')+'">'+c.total+' ('+c.neg+' ⚠)</span></div>';
+  }).join('');
+}
+
+function openCitizenSubmit(){
+  document.getElementById('modal-root').innerHTML=
+    '<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal">'+
+    '<div class="mhd"><span class="mtitle">File citizen report</span><button class="mclose" onclick="closeModal()">×</button></div>'+
+    '<div class="ibox bl" style="font-size:10px">Your report will be hashed to IPFS and the hash recorded on the Stellar ledger. It is permanently public.</div>'+
+    '<div class="fg"><label class="fl">Project</label><select class="fi" id="cr-proj">'+DB.projects.map(p=>'<option value="'+p.id+'">'+p.id+' — '+p.name.split('—')[0].trim()+'</option>').join('')+'</select></div>'+
+    '<div class="fg"><label class="fl">Your name (optional)</label><input class="fi" id="cr-name" placeholder="Anonymous citizen"></div>'+
+    '<div class="fg"><label class="fl">Sentiment</label><select class="fi" id="cr-sent"><option value="CONCERN">⚠ Concern</option><option value="POSITIVE">✓ Positive</option><option value="NEUTRAL">— Neutral</option></select></div>'+
+    '<div class="fg"><label class="fl">Description</label><textarea class="fi" id="cr-desc" rows="4" placeholder="Describe what you observed at the project site..."></textarea></div>'+
+    '<div class="fg"><label class="fl">Tags (comma-separated)</label><input class="fi" id="cr-tags" placeholder="e.g. structural, abandoned, urgent"></div>'+
+    '<div class="upload-zone" onclick="showToast(\'Photo upload simulated — IPFS hash generated\',\'bl\')"><div class="icon">📷</div><p>Click to upload geo-tagged photo<br>Will be hashed to IPFS automatically</p></div>'+
+    '<div class="btns"><button class="btn b-bl" onclick="submitCR()">Submit report</button><button class="btn b-gh" onclick="closeModal()">Cancel</button></div>'+
+    '</div></div>';
+}
+
+function submitCR(){
+  var proj=document.getElementById('cr-proj').value;
+  var name=document.getElementById('cr-name').value||'Anonymous';
+  var sent=document.getElementById('cr-sent').value;
+  var desc=document.getElementById('cr-desc').value;
+  var tags=document.getElementById('cr-tags').value.split(',').map(t=>t.trim()).filter(Boolean);
+  if(!desc.trim()){showToast('Please describe your observation','');return;}
+  var initials=name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2)||'AN';
+  var id='CR00'+(DB.citizenReports.length+1);
+  var ipfs='ipfs://Qm'+Math.random().toString(36).slice(2,8).toUpperCase()+'...';
+  var ledger='#'+Math.floor(4821200+Math.random()*500);
+  DB.citizenReports.push({id,proj,user:name,avatar:initials,sentiment:sent,desc,tags,ipfs,ledger,ts:'just now'});
+  DB.log.unshift({type:'on',txt:'Citizen report filed — '+proj,meta:id+' · '+ipfs+' · just now'});
+  document.getElementById('nb-citizen').textContent=DB.citizenReports.length;
+  showToast(id+' filed & hashed to IPFS · '+ledger,'bl');
+  closeModal();renderCitizen();
+}
+
+/* QUADRATIC FUNDING */
+function renderQF(){
+  var totalVotes=DB.qfProjects.reduce((a,p)=>a+p.myVotes,0);
+  document.getElementById('qf-votes-cast').textContent=totalVotes;
+  var total=DB.qfProjects.reduce((a,p)=>a+qfMatch(p),0)||1;
+  document.getElementById('qf-list').innerHTML=DB.qfProjects.map((p,i)=>{
+    var match=qfMatch(p);
+    var matchPct=Math.round(match/total*100);
+    var pct=Math.min(100,Math.round(p.raised/p.target*100));
+    var qvPower=p.myVotes?Math.round(Math.sqrt(p.myVotes)*10)/10:0;
+    return '<div class="qf-proj">'+
+      '<div class="qf-hd"><div><div class="qf-name">'+p.name+'</div><div class="qf-cat">'+p.cat+'</div></div><span class="bdg bpu">'+matchPct+'% match</span></div>'+
+      '<div style="font-size:11px;color:var(--tx2);margin-bottom:10px;line-height:1.6">'+p.desc+'</div>'+
+      '<div class="qf-stats">'+
+        '<div>Raised <span class="qf-stat-val">'+fmtXLM(p.raised)+'</span> XLM</div>'+
+        '<div>Supporters <span class="qf-stat-val">'+p.supporters+'</span></div>'+
+        '<div>QF Match ≈ <span class="qf-stat-val" style="color:var(--pu)">'+fmtXLM(match)+'</span></div>'+
+      '</div>'+
+      '<div class="qf-bar-wrap"><div class="qf-bar" style="width:'+pct+'%"></div></div>'+
+      '<div class="qf-vote-row">'+
+        '<div class="qf-spinner">'+
+          '<button onclick="qfVote('+i+',-100)">−</button>'+
+          '<span>'+p.myVotes+' XLM</span>'+
+          '<button onclick="qfVote('+i+',100)">+</button>'+
+        '</div>'+
+        (p.myVotes?'<span style="font-family:var(--mono);font-size:10px;color:var(--pu)">√'+p.myVotes+'='+qvPower+' votes</span>':'')+
+        '<button class="btn b-pu qf-commit" onclick="commitQFVote('+i+')" style="padding:5px 12px;font-size:11px">Commit</button>'+
+      '</div>'+
+      (p.myVotes?'<div class="qf-result">Your '+p.myVotes+' XLM = '+qvPower+' quadratic votes — contributing to QF match</div>':'')+
+      '</div>';
+  }).join('');
+}
+
+function qfVote(i,delta){
+  DB.qfProjects[i].myVotes=Math.max(0,DB.qfProjects[i].myVotes+delta);
+  renderQF();
+}
+
+function commitQFVote(i){
+  var p=DB.qfProjects[i];
+  if(!p.myVotes){showToast('Set your XLM amount first','');return;}
+  p.raised+=p.myVotes;p.supporters++;
+  DB.log.unshift({type:'pu',txt:'QF vote committed — '+p.name.split(' ').slice(0,3).join(' '),meta:p.myVotes+' XLM · QV power: '+Math.round(Math.sqrt(p.myVotes)*10)/10+' · just now'});
+  showToast('Vote committed! '+p.myVotes+' XLM · QV: '+Math.round(Math.sqrt(p.myVotes)*10)/10+' votes','pu');
+  p.myVotes=0;
+  renderQF();
+}
+
+function openQFSubmit(){
+  document.getElementById('modal-root').innerHTML=
+    '<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal">'+
+    '<div class="mhd"><span class="mtitle">Propose community project</span><button class="mclose" onclick="closeModal()">×</button></div>'+
+    '<div class="ibox pu" style="font-size:10px">Proposals go to community vote. Top QF projects receive matching funds from the treasury pool at round end.</div>'+
+    '<div class="fg"><label class="fl">Project name</label><input class="fi" id="qf-name" placeholder="e.g. Barangay Mini Park"></div>'+
+    '<div class="fg"><label class="fl">Category</label><select class="fi" id="qf-cat"><option>Education</option><option>Community</option><option>Environment</option><option>Safety</option><option>Welfare</option><option>Health</option></select></div>'+
+    '<div class="fg"><label class="fl">Description</label><textarea class="fi" id="qf-desc" rows="3" placeholder="What will this project do for the community?"></textarea></div>'+
+    '<div class="fg"><label class="fl">Funding target (XLM)</label><input class="fi" id="qf-target" type="number" placeholder="e.g. 60000"></div>'+
+    '<div class="btns"><button class="btn b-pu" onclick="submitQF()">Submit proposal</button><button class="btn b-gh" onclick="closeModal()">Cancel</button></div>'+
+    '</div></div>';
+}
+
+function submitQF(){
+  var name=document.getElementById('qf-name').value.trim();
+  var cat=document.getElementById('qf-cat').value;
+  var desc=document.getElementById('qf-desc').value.trim();
+  var target=parseInt(document.getElementById('qf-target').value)||0;
+  if(!name||!desc){showToast('Fill in all fields','');return;}
+  DB.qfProjects.push({id:'QF'+(DB.qfProjects.length+1),name,cat,desc,target,raised:0,supporters:0,myVotes:0});
+  showToast('Proposal submitted to QF round #3','pu');
+  closeModal();renderQF();
+}
+
+/* DISPUTES */
+function renderDisputes(){
+  document.getElementById('dispute-list').innerHTML=DB.disputes.map((d,di)=>{
+    var p=DB.projects.find(x=>x.id===d.proj)||{name:d.proj};
+    var signed=d.sigs.filter(s=>s.signed).length;
+    var needed=2;
+    return '<div class="card">'+
+      '<div class="frozen-banner">'+
+        '<div class="frozen-icon">🔒</div>'+
+        '<div class="frozen-txt"><div class="frozen-title">'+d.title+'</div><div class="frozen-sub">'+d.id+' · Opened '+d.opened+' · '+fmtXLM(d.frozenAmount)+' XLM frozen</div></div>'+
+        bdg(d.status)+
+      '</div>'+
+      '<div class="g12" style="margin-bottom:14px">'+
+        '<div>'+
+          '<div class="chd" style="margin-bottom:10px"><span class="ctitle">Multi-sig status ('+signed+'/'+needed+' required)</span></div>'+
+          '<div class="progress-ring" style="margin-bottom:12px"><svg width="60" height="60"><circle cx="30" cy="30" r="24" fill="none" stroke="var(--bg4)" stroke-width="5"/><circle cx="30" cy="30" r="24" fill="none" stroke="'+(signed>=needed?'var(--tl)':'var(--am)')+'" stroke-width="5" stroke-dasharray="'+(signed/needed*150.7)+' 150.7" stroke-linecap="round"/></svg><div class="ring-label">'+signed+'/'+needed+'</div></div>'+
+          d.sigs.map((s,si)=>'<div class="sig-slot'+(s.signed?' signed':'')+'"><div class="sig-icon">'+s.icon+'</div><div class="sig-info"><div class="sig-role">'+s.role+'</div><div class="sig-addr">'+(s.signed?s.addr:'Not yet signed')+'</div><div class="sig-status '+(s.signed?'signed':'pending')+'">'+(s.signed?'✓ Signed '+s.ts:'Awaiting signature')+'</div></div>'+(s.signed?'':'<button class="sig-btn" onclick="signDispute('+di+','+si+')">Sign</button>')+'</div>').join('')+
+        '</div>'+
+        '<div>'+
+          '<div class="chd" style="margin-bottom:10px"><span class="ctitle">Dispute timeline</span></div>'+
+          '<ul class="dispute-timeline">'+d.timeline.map(t=>'<li class="dt-item"><div class="dt-dot '+t.dot+'"></div><div class="dt-txt"><div class="dt-title">'+t.title+'</div><div class="dt-sub">'+t.sub+'</div></div></li>').join('')+'</ul>'+
+          (signed>=needed?'<div class="chd" style="margin-bottom:8px"><span class="ctitle">Resolution options</span></div>'+d.options.map((o,oi)=>'<button class="btn b-am" style="width:100%;margin-bottom:6px;justify-content:flex-start;font-weight:500" onclick="resolveDispute('+di+','+oi+')">'+o+'</button>').join(''):'<div class="ibox rd" style="font-size:10px">'+needed+' signatures required to unlock resolution options. Currently '+signed+'/'+needed+'.</div>')+
+        '</div>'+
+      '</div>'+
+    '</div>';
+  }).join('')||'<div class="empty">No active disputes.</div>';
+}
+
+function signDispute(di,si){
+  var d=DB.disputes[di];
+  d.sigs[si].signed=true;
+  d.sigs[si].addr='GSIG'+Math.random().toString(36).slice(2,6).toUpperCase()+'...';
+  d.sigs[si].ts='just now';
+  d.timeline.push({dot:'tl',title:d.sigs[si].role+' signature submitted',sub:d.sigs[si].addr+' · just now'});
+  var signed=d.sigs.filter(s=>s.signed).length;
+  showToast(d.sigs[si].role+' signed — '+signed+'/2 required','tl');
+  renderDisputes();
+}
+
+function resolveDispute(di,oi){
+  var d=DB.disputes[di];
+  var opt=d.options[oi];
+  var p=DB.projects.find(x=>x.id===d.proj);
+  d.status='RESOLVED';
+  d.timeline.push({dot:'tl',title:'Dispute resolved: '+opt,sub:'2-of-3 consensus · just now'});
+  if(p&&oi===0)p.status='VERIFIED';
+  if(p&&oi===1)p.status='FLAGGED';
+  DB.log.unshift({type:'on',txt:'Dispute resolved — '+d.id,meta:opt+' · just now'});
+  showToast('Resolved: '+opt,'tl');
+  refresh();renderDisputes();
+}
+
+/* DID IDENTITY */
+function setDIDFilter(f,btn){DB.didFilter=f;document.querySelectorAll('#pg-identity .fb').forEach(b=>b.classList.remove('on'));btn.classList.add('on');renderDID();}
+
+function renderDID(){
+  var ds=DB.dids;
+  if(DB.didFilter!=='ALL') ds=ds.filter(d=>d.role===DB.didFilter);
+  document.getElementById('did-list').innerHTML=ds.map(d=>
+    '<div class="did-card">'+
+    '<div class="did-avatar '+(d.status==='VERIFIED'?'verified':d.status==='PENDING'?'pending':'revoked')+'">'+d.avatar+(d.name.split(' ').map(w=>w[0]).join('').slice(0,2))+'</div>'+
+    '<div class="did-info">'+
+      '<div class="did-name">'+d.name+'</div>'+
+      '<div class="did-addr">'+d.addr+'</div>'+
+      '<div class="did-creds">'+d.creds.map(c=>'<span class="did-cred">'+c+'</span>').join('')+'</div>'+
+    '</div>'+
+    '<div style="text-align:right">'+bdg(d.status)+'<div class="did-score '+(d.score>=80?'high':d.score>=50?'med':d.score===0?'low':'med')+'" style="font-size:13px;margin-top:5px">'+(d.score!==null?d.score+'%':'—')+'</div><div style="font-family:var(--mono);font-size:8px;color:var(--tx3)">trust score</div></div>'+
+    '</div>'
+  ).join('')||'<div class="empty">No results.</div>';
+}
+
+function didLookup(){
+  var q=(document.getElementById('did-lookup-input').value||'').trim();
+  var el=document.getElementById('did-lookup-result');
+  if(!q){el.innerHTML='<div style="color:var(--tx3);font-family:var(--mono);font-size:11px;text-align:center;padding:20px 0">Enter address to verify identity</div>';return;}
+  var d=DB.dids.find(x=>x.addr.toLowerCase().startsWith(q.toLowerCase().slice(0,4)));
+  if(!d){
+    el.innerHTML='<div class="identity-check"><div class="check-row"><span class="check-lbl">Address</span><span class="check-val bad">Not in registry</span></div><div class="check-row"><span class="check-lbl">DID Status</span><span class="check-val bad">UNVERIFIED</span></div><div class="check-row"><span class="check-lbl">Contract access</span><span class="check-val bad">DENIED</span></div></div><div class="ibox rd" style="font-size:10px">This address cannot trigger fund releases. The Soroban contract will reject any verify_milestone() call.</div>';
+    return;
+  }
+  var ok=d.status==='VERIFIED';
+  el.innerHTML='<div class="identity-check">'+
+    '<div class="check-row"><span class="check-lbl">Name</span><span class="check-val">'+d.name+'</span></div>'+
+    '<div class="check-row"><span class="check-lbl">Role</span><span class="check-val">'+d.role+'</span></div>'+
+    '<div class="check-row"><span class="check-lbl">DID Status</span><span class="check-val '+(ok?'ok':d.status==='PENDING'?'warn':'bad')+'">'+d.status+'</span></div>'+
+    '<div class="check-row"><span class="check-lbl">Trust score</span><span class="check-val '+(d.score>=80?'ok':d.score>=50?'warn':'bad')+'">'+(d.score!==null?d.score+'%':'N/A')+'</span></div>'+
+    '<div class="check-row"><span class="check-lbl">Contract access</span><span class="check-val '+(ok?'ok':'bad')+'">'+(ok?'GRANTED':'DENIED')+'</span></div>'+
+    '<div class="check-row"><span class="check-lbl">Credentials</span><span class="check-val '+(ok?'ok':'bad')+'">'+d.creds.join(', ')+'</span></div>'+
+    '</div>'+
+    '<div class="ibox '+(ok?'tl':d.status==='PENDING'?'':'rd')+'" style="font-size:10px">'+(ok?'✓ This address is cleared to call verify_milestone() on the Soroban contract.':d.status==='PENDING'?'⏳ DID under review. Contract access pending approval.':'✗ Access denied. This address is not authorized to trigger fund releases.')+'</div>';
+}
+
+function openDIDRegister(){
+  document.getElementById('modal-root').innerHTML=
+    '<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal">'+
+    '<div class="mhd"><span class="mtitle">Register DID</span><button class="mclose" onclick="closeModal()">×</button></div>'+
+    '<div class="ibox pu" style="font-size:10px">Your wallet will be linked to a Decentralized Identifier (DID) with verifiable credentials. Review takes 1–3 business days.</div>'+
+    '<div class="did-step"><div class="did-step-num" style="background:var(--pubg);color:var(--pu)">1</div><div class="did-step-body"><div class="did-step-title">Submit wallet + credentials</div></div></div>'+
+    '<div class="did-step"><div class="did-step-num" style="background:var(--pubg);color:var(--pu)">2</div><div class="did-step-body"><div class="did-step-title">On-chain verification</div></div></div>'+
+    '<div class="did-step"><div class="did-step-num" style="background:var(--pubg);color:var(--pu)">3</div><div class="did-step-body"><div class="did-step-title">Added to Approved List</div></div></div>'+
+    '<div class="fg"><label class="fl">Full name</label><input class="fi" id="did-name" placeholder="e.g. Engr. Juan dela Cruz"></div>'+
+    '<div class="fg"><label class="fl">Wallet address</label><input class="fi" id="did-addr2" placeholder="G..." style="font-family:var(--mono)"></div>'+
+    '<div class="fg"><label class="fl">Role</label><select class="fi" id="did-role"><option>AUDITOR</option><option>CONTRACTOR</option></select></div>'+
+    '<div class="fg"><label class="fl">Professional license / credentials</label><input class="fi" id="did-creds2" placeholder="e.g. PRC #12345, Civil Eng."></div>'+
+    '<div class="btns"><button class="btn b-pu" onclick="submitDID()">Submit DID registration</button><button class="btn b-gh" onclick="closeModal()">Cancel</button></div>'+
+    '</div></div>';
+}
+
+function submitDID(){
+  var name=document.getElementById('did-name').value.trim();
+  var addr=document.getElementById('did-addr2').value.trim();
+  var role=document.getElementById('did-role').value;
+  var creds=document.getElementById('did-creds2').value.trim();
+  if(!name||!addr||!creds){showToast('Fill in all fields','');return;}
+  var initials=name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+  DB.dids.push({addr:addr.slice(0,4)+(addr.length>4?'...'+addr.slice(-3):''),name,role,status:'PENDING',creds:creds.split(',').map(c=>c.trim()),score:null,joined:'Today',avatar:initials});
+  DB.log.unshift({type:'pu',txt:'DID registration — '+name,meta:role+' · Pending review · just now'});
+  showToast('DID submitted for review · will be added to on-chain registry','pu');
+  closeModal();renderDID();
+}
+
+/* PROJECT MODAL */
+function openModal(id){
+  var p=DB.projects.find(x=>x.id===id);if(!p)return;
+  var isPending=p.status==='PENDING';
+  var ms=DB.milestones[id]||[];
+  var upd=DB.updates[id]||[];
+  var msDone=ms.filter(m=>m.state==='done').length;
+  var msPct=ms.length?Math.round(msDone/ms.length*100):0;
+  var rpts=DB.citizenReports.filter(r=>r.proj===id);
+  var concerns=rpts.filter(r=>r.sentiment==='CONCERN').length;
+  var isFrozen=p.status==='FLAGGED';
+
+  var msHtml=ms.length?ms.map(m=>
+    '<li class="ms-item"><div class="ms-dot-wrap"><div class="'+msDotClass(m.state)+'"></div></div>'+
+    '<div class="ms-body"><div class="ms-title">'+m.title+' '+msBadge(m.state)+'</div>'+
+    '<div class="ms-meta">'+m.date+(m.ledger&&m.ledger!=='—'?' · Ledger '+m.ledger:'')+'</div>'+
+    '<div class="ms-desc">'+m.desc+'</div>'+
+    (m.proof?'<div class="ms-proof">'+m.proof+'</div>':'')+
+    '</div></li>'
+  ).join(''):'<div class="empty" style="text-align:left;padding:16px">No milestones yet.</div>';
+
+  var updHtml=upd.length?upd.map(u=>
+    '<div class="upd-item"><div class="upd-icon '+u.type+'">'+u.icon+'</div>'+
+    '<div class="upd-txt"><div class="upd-title">'+u.title+'</div><div class="upd-sub">'+u.sub+'</div></div></div>'
+  ).join(''):'<div class="empty" style="text-align:left;padding:16px">No updates yet.</div>';
+
+  var crHtml=rpts.length?rpts.map(r=>
+    '<div class="cr-item" style="padding:10px"><div class="cr-hd"><div class="cr-user"><div class="cr-avatar">'+r.avatar+'</div>'+r.user+'</div><span class="bdg '+(r.sentiment==='POSITIVE'?'bv':r.sentiment==='CONCERN'?'bf':'ba')+'" style="font-size:8px">'+r.sentiment+'</span></div>'+
+    '<div class="cr-meta">'+r.ts+'</div>'+
+    '<div class="cr-desc">'+r.desc+'</div>'+
+    '<div class="ms-proof" style="font-size:8px">'+r.ipfs.slice(0,22)+'...</div></div>'
+  ).join(''):'<div style="color:var(--tx3);font-family:var(--mono);font-size:11px;padding:16px 0">No citizen reports for this project. <button class="btn b-bl" style="padding:4px 10px;font-size:11px" onclick="closeModal();go(\'citizen\',document.getElementById(\'nav-citizen\'));setTimeout(openCitizenSubmit,200)">+ File one</button></div>';
+
+  document.getElementById('modal-root').innerHTML=
+    '<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal wide">'+
+    '<div class="mhd"><span class="mtitle">'+p.name+'</span><button class="mclose" onclick="closeModal()">×</button></div>'+
+    (isFrozen?'<div class="frozen-banner"><div class="frozen-icon">🔒</div><div class="frozen-txt"><div class="frozen-title">Escrow frozen — awaiting 2-of-3 multisig</div><div class="frozen-sub">See Disputes tab for resolution</div></div></div>':'')+
+    (concerns>=2?'<div class="ibox rd" style="font-size:10px;margin-bottom:12px">⚠ '+concerns+' citizen concern reports filed for this project. Social consensus contradicts milestone progress.</div>':'')+
+    '<div class="pd-grid"><div class="pd-stat"><div class="pd-slbl">Status</div>'+bdg(p.status)+'</div>'+
+    '<div class="pd-stat"><div class="pd-slbl">Budget</div><div class="pd-sval" style="font-family:var(--mono);color:var(--am)">'+fmtXLM(p.budget)+' XLM</div></div>'+
+    '<div class="pd-stat"><div class="pd-slbl">Milestones</div><div class="pd-sval">'+msDone+'/'+ms.length+'</div></div>'+
+    '<div class="pd-stat"><div class="pd-slbl">Citizen Reports</div><div class="pd-sval" style="color:'+(concerns>0?'var(--rd)':'var(--tl)')+'">'+rpts.length+(concerns?' ('+concerns+'⚠)':'')+'</div></div></div>'+
+    '<div class="brw" style="margin-bottom:16px"><div class="brt"><div class="brf '+(isFrozen?'f-rd':p.status==='VERIFIED'?'f-tl':'f-am')+'" style="width:'+msPct+'%"></div></div></div>'+
+    '<div class="htab">'+
+    '<button class="htab-btn on" onclick="switchTab(this,\'milestones\')">Milestones</button>'+
+    '<button class="htab-btn" onclick="switchTab(this,\'updates\')">Updates</button>'+
+    '<button class="htab-btn" onclick="switchTab(this,\'citizen\')">Citizens ('+rpts.length+')</button>'+
+    '<button class="htab-btn" onclick="switchTab(this,\'details\')">Details</button>'+
+    '</div>'+
+    '<div class="htab-panel on" id="tab-milestones"><ul class="ms-track">'+msHtml+'</ul></div>'+
+    '<div class="htab-panel" id="tab-updates">'+updHtml+'</div>'+
+    '<div class="htab-panel" id="tab-citizen">'+crHtml+'</div>'+
+    '<div class="htab-panel" id="tab-details">'+
+    '<div class="kv"><span class="kk">Contract ID</span><span class="mc">'+p.id+'</span></div>'+
+    '<div class="kv"><span class="kk">Contractor</span><span class="mc">'+p.ctr+'</span></div>'+
+    '<div class="kv"><span class="kk">Auditor DID</span><span class="mc">'+p.aud+'</span>'+
+    (DB.dids.find(d=>d.addr===p.aud&&d.status==='VERIFIED')?'&nbsp;<span class="bdg bv" style="font-size:8px">VERIFIED</span>':'&nbsp;<span class="bdg bf" style="font-size:8px">NOT VERIFIED</span>')+
+    '</div>'+
+    '<div class="kv"><span class="kk">Budget</span><span class="kv2" style="font-family:var(--mono)">'+p.budget.toLocaleString()+' XLM</span></div>'+
+    '<div class="kv"><span class="kk">Ledger</span><span class="mc">#'+p.ledger+'</span></div>'+
+    '<div class="kv"><span class="kk">Network</span><span class="kv2" style="color:var(--am)">Stellar Testnet</span></div>'+
+    '<div class="kv"><span class="kk">Escrow</span><span class="bdg '+(isFrozen?'bfz':p.status==='VERIFIED'?'bv':'ba')+'">'+(isFrozen?'FROZEN':p.status==='VERIFIED'?'RELEASED':'LOCKED')+'</span></div>'+
+    '</div>'+
+    '<div class="btns" style="margin-top:18px">'+
+    (isPending?'<button class="btn b-am" onclick="closeModal();go(\'verify\',document.getElementById(\'nav-verify\'));setTimeout(function(){selVerify(\''+p.id+'\')},120)">Go to verify</button>':'')+
+    (isFrozen?'<button class="btn b-rd" onclick="closeModal();go(\'dispute\',document.getElementById(\'nav-dispute\'))">View dispute</button>':'')+
+    '<button class="btn b-gh" onclick="closeModal()">Close</button>'+
+    '</div></div></div>';
+}
+
+function switchTab(btn,tab){
+  var modal=document.getElementById('modal-root');
+  modal.querySelectorAll('.htab-btn').forEach(b=>b.classList.remove('on'));
+  modal.querySelectorAll('.htab-panel').forEach(p=>p.classList.remove('on'));
+  btn.classList.add('on');
+  var panel=document.getElementById('tab-'+tab);
+  if(panel)panel.classList.add('on');
+}
+
+function closeModal(){document.getElementById('modal-root').innerHTML='';}
+
+function createProject(){
+  var id=(document.getElementById('n-id').value||'').trim().toUpperCase();
+  var name=(document.getElementById('n-name').value||'').trim();
+  var ctr=(document.getElementById('n-ctr').value||'').trim()||'G???...???';
+  var aud=(document.getElementById('n-aud').value||'').trim()||'G???...???';
+  var bgt=parseInt(document.getElementById('n-bgt').value)||0;
+  if(!id){showToast('Project ID required','');return;}
+  if(!name){showToast('Project name required','');return;}
+  if(DB.projects.find(p=>p.id===id)){showToast(id+' already exists','rd');return;}
+  var da=document.getElementById('deploy-anim'),dr=document.getElementById('deploy-result');
+  da.classList.add('on');dr.innerHTML='';
+  var audDID=DB.dids.find(d=>d.addr===aud&&d.status==='VERIFIED');
+  setTimeout(function(){
+    da.classList.remove('on');
+    var newL=4821200+Math.floor(Math.random()*500);
+    DB.projects.push({id,name,status:'PENDING',budget:bgt,ctr,aud,ledger:newL,ts:'just now'});
+    DB.milestones[id]=[{state:'done',title:'Contract deployed',date:'just now',ledger:'#'+newL,desc:bgt.toLocaleString()+' XLM escrowed. Contractor and auditor registered.',proof:'tx_0x'+Math.random().toString(16).slice(2,14)}];
+    DB.updates[id]=[{type:'bl',icon:'⬡',title:'Contract deployed on testnet',sub:'Ledger #'+newL+' · just now'}];
+    DB.log.unshift({type:'on',txt:'Project created — '+id,meta:name+' · Ledger #'+newL+' · just now'});
+    dr.innerHTML='<div class="sf" style="margin-top:10px">✓ Contract '+id+' live on testnet'+(audDID?' · Auditor DID verified':'')+'</div>';
+    if(!audDID)dr.innerHTML+='<div class="ibox rd" style="margin-top:8px;font-size:10px">⚠ Auditor address not in DID registry. Add them first to enable milestone verification.</div>';
+    showToast('Contract deployed: '+id,'tl');
+    ['n-id','n-name','n-ctr','n-aud','n-bgt'].forEach(f=>document.getElementById(f).value='');
+    refresh();
+    setTimeout(function(){go('projects',document.getElementById('nav-projects'));},1000);
+  },900);
+}
+
+var toastTimer;
+function showToast(msg,type){
+  var t=document.getElementById('toast');t.textContent=msg;
+  t.className='toast on'+(type?' '+type:'');
+  clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove('on');},3200);
+}
+
+function go(page,el){
+  document.querySelectorAll('.pg').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.ni').forEach(n=>n.classList.remove('on'));
+  document.getElementById('pg-'+page).classList.add('on');
+  if(el)el.classList.add('on');
+  if(page==='verify')renderVerify();
+  if(page==='projects')renderProjects();
+  if(page==='audit')renderAudit();
+  if(page==='citizen')renderCitizen();
+  if(page==='qf')renderQF();
+  if(page==='dispute')renderDisputes();
+  if(page==='identity')renderDID();
+}
+
+function refresh(){
+  stats();renderDash();
+  if(document.getElementById('pg-projects').classList.contains('on'))renderProjects();
+  if(document.getElementById('pg-verify').classList.contains('on'))renderVerify();
+  if(document.getElementById('pg-audit').classList.contains('on'))renderAudit();
+  if(document.getElementById('pg-citizen').classList.contains('on'))renderCitizen();
+  if(document.getElementById('pg-qf').classList.contains('on'))renderQF();
+  if(document.getElementById('pg-dispute').classList.contains('on'))renderDisputes();
+  if(document.getElementById('pg-identity').classList.contains('on'))renderDID();
+}
+
+/* QF round timer */
+function updateTimer(){
+  var el=document.getElementById('qf-timer');if(!el)return;
+  var end=new Date();end.setDate(end.getDate()+6);end.setHours(end.getHours()+14);
+  var diff=end-new Date();
+  var d=Math.floor(diff/86400000),h=Math.floor((diff%86400000)/3600000);
+  el.textContent=d+'d '+h+'h';
+}
+setInterval(updateTimer,60000);
+
+var sec=0;
+setInterval(function(){
+  sec++;
+  document.getElementById('sync-lbl').textContent='synced '+sec+'s ago';
+  document.getElementById('pgsub-dash').textContent='// stellar testnet · synced '+sec+'s ago';
+},1000);
+
+refresh();renderAudit();
+</script>
+</body>
+</html>
